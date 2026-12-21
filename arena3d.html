@@ -486,7 +486,48 @@ function playAnimation(actor,kind,fade=.18){
  if(data.currentAction && data.currentAction!==next){
   data.currentAction.fadeOut(fade);
  }
+ 
+// ===== СЛОИ АНИМАЦИИ РЫЦАРЯ =====
 
+const UPPER_BONES=[
+ 'spine','chest',
+ 'upperarml','lowerarml','wristl','handl','handslotl',
+ 'upperarmr','lowerarmr','wristr','handr','handslotr',
+ 'head',
+ 'elbowIKl','handIKl','elbowIKr','handIKr'
+];
+
+const LOWER_BONES=[
+ 'hips',
+ 'upperlegl','lowerlegl','footl','toesl',
+ 'upperlegr','lowerlegr','footr','toesr',
+ 'kneeIKl','heelIKl','IK-footl','IK-toel',
+ 'kneeIKr','heelIKr','IK-footr','IK-toer',
+ 'control-toe-rolll','control-heel-rolll','control-foot-rolll',
+ 'control-toe-rollr','control-heel-rollr','control-foot-rollr'
+];
+
+function makeFilteredClip(sourceClip,name,bones){
+ if(!sourceClip)return null;
+
+ const tracks=sourceClip.tracks
+  .filter(track=>{
+   const bone=track.name.split('.')[0].split(':').pop();
+   return bones.includes(bone);
+  })
+  .map(track=>track.clone());
+
+ if(!tracks.length){
+  console.warn('Нет треков для анимации:',name);
+  return null;
+ }
+
+ return new THREE.AnimationClip(
+  name,
+  sourceClip.duration,
+  tracks
+ );
+}
  next.reset();
  next.enabled=true;
 
