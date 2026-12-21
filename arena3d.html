@@ -454,26 +454,6 @@ function createFighter(color,accent,isPlayer=false){
  pommel.position.y=-.29;
  sword.add(pommel);
 
- sword.traverse(o=>{
-  if(o.isMesh)o.castShadow=true;
- });
- 
-  }
- });
-
- if(hand){
-  hand.add(sword);
-  sword.position.set(0,0,0);
-  sword.rotation.set(0,0,0);
- }else{
-  // Запасной вариант, если в модели нет подходящей кости.
-  model.add(sword);
-  sword.position.set(.4,.85,0);
-  sword.rotation.set(0,0,-.35);
- }
-
- actor.userData.steelSword=sword;
-}
 function playAnimation(actor,kind,fade=.18){
  const data=actor.userData;
  if(!data || !data.actions)return;
