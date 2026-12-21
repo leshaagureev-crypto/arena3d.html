@@ -262,6 +262,20 @@ if(type==='damage'){
   say('СКОРОСТЬ УВЕЛИЧЕНА! 🏃');
  }
 
+ if(type==='sword'){
+ swordLevel++;
+ damage=1+damageLevel+swordLevel*2;
+ localStorage.setItem('swordLevel',String(swordLevel));
+ say('СТАЛЬНОЙ МЕЧ УЛУЧШЕН! 🗡️');
+}
+
+if(type==='armor'){
+ armorLevel++;
+ armorReduction=Math.min(.6,armorLevel*.15);
+ localStorage.setItem('armorLevel',String(armorLevel));
+ say('БРОНЯ УСИЛЕНА! 🛡️');
+}
+
  localStorage.setItem('heroCoins',String(coins));
  coinsText.textContent='🪙 '+coins;
  hud();
