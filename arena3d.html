@@ -481,7 +481,7 @@ function attack(){
   const d=delta.length();
   const dir=delta.clone().normalize();
   if(d<2.9 && forward.dot(dir)>.05){
-   b.hp--;hit=true;
+   b.hp-=damage;
    if(navigator.vibrate)navigator.vibrate(45);
    b.mesh.position.add(dir.multiplyScalar(.55));
    if(b.hp<=0){
