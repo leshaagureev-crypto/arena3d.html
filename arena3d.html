@@ -714,33 +714,80 @@ function makeFilteredClip(sourceClip,name,bones){
   tracks
  );
 }
+
 function attack(){
  if(gameOver||attackCooldown>0)return;
- attackCooldown=.62;attackTimer=.75;playerState='Attack';
- playAnimation(player,'Attack',.08);
- const forward=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+
+ attackCooldown=.62;
+ attackTimer=.75;
+ playerState='Attack';
+
+ const movingNow=Math.hypot(moveX,moveY)>.12;
+
+ // Убираем полнотелую анимацию
+ startLayerMode(player);
+
+ // Ноги продолжают движение
+ playLayerAnimation(
+  player,
+  movingNow?'runLower':'idleLower',
+  'lower',
+  true,
+  .08
+ );
+
+ // Меч атакует верхней частью тела
+ playLayerAnimation(player,'attackUpper','upper',false,.06);
+
+ const forward=new THREE.Vector3(
+  Math.sin(player.rotation.y),
+  0,
+  Math.cos(player.rotation.y)
+ );
+
  let hit=false;
+
  for(const b of bots){
   if(!b.alive)continue;
+
   const delta=b.mesh.position.clone().sub(player.position);
   const d=delta.length();
   const dir=delta.clone().normalize();
+
   if(d<2.9 && forward.dot(dir)>.05){
+   hit=true;
    b.hp-=damage;
+
    if(navigator.vibrate)navigator.vibrate(45);
+
    b.mesh.position.add(dir.multiplyScalar(.55));
+
    if(b.hp<=0){
     if(navigator.vibrate)navigator.vibrate([70,35,110]);
-    b.alive=false;b.mesh.visible=false;b.respawn=7;
-    score++;coins+=10;localStorage.setItem('heroCoins',String(coins));
-    coinsText.textContent='🪙 '+coins;hud();say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
+
+    b.alive=false;
+    b.mesh.visible=false;
+    b.respawn=7;
+
+    score++;
+    coins+=10;
+
+    localStorage.setItem('heroCoins',String(coins));
+    coinsText.textContent='🪙 '+coins;
+
+    hud();
+    say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
    }else{
     playAnimation(b.mesh,'Hit',.08);
    }
   }
  }
- if(!hit)say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
+
+ if(!hit){
+  say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
+ }
 }
+
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
  
 blockButton.addEventListener('pointerdown',e=>{
