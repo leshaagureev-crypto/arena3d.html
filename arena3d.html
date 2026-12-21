@@ -258,6 +258,7 @@ loader.load(
   './stylized-knight-character.glb',
   (gltf) => {
     const model = gltf.scene;
+    console.log('Анимации рыцаря:', gltf.animations);
     model.scale.setScalar(1.3);
    model.position.set(0,0,0);
 player.add(model);
