@@ -412,16 +412,6 @@ function createFighter(color,accent,isPlayer=false){
  return holder;
 }
 
- function equipSteelSword(actor){
- const model=actor.userData.model;
- if(!model)return;
-
- // Удаляем предыдущий меч, если он уже был.
- if(actor.userData.steelSword){
-  actor.userData.steelSword.parent.remove(actor.userData.steelSword);
-  actor.userData.steelSword=null;
- }
-
  if(swordLevel<=0)return;
 
  const sword=new THREE.Group();
