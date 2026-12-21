@@ -457,13 +457,7 @@ function createFighter(color,accent,isPlayer=false){
  sword.traverse(o=>{
   if(o.isMesh)o.castShadow=true;
  });
-
- // Ищем кость правой руки.
- let hand=null;
-
- model.traverse(o=>{
-  if(o.isBone && /right.*hand|hand.*right|hand_r/i.test(o.name)){
-   hand=o;
+ 
   }
  });
 
