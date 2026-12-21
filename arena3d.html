@@ -606,6 +606,7 @@ const attackSource=
  findClip('Dualwield_Melee_Attack_Stab');
  
 const layerClips={
+ attackUpper:makeFilteredClip(attackSource,'Attack_Upper',UPPER_BONES),
  blockStart:makeFilteredClip(findClip('Block_Attack'),'BlockStart_Upper',UPPER_BONES),
  block:makeFilteredClip(findClip('Block'),'Block_Upper',UPPER_BONES),
  blockHit:makeFilteredClip(findClip('Block_Hit'),'BlockHit_Upper',UPPER_BONES),
