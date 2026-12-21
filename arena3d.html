@@ -295,7 +295,12 @@ function attack(){
    b.mesh.position.add(dir.multiplyScalar(.55));
    if(b.hp<=0){
     b.alive=false;b.mesh.visible=false;b.respawn=7;
-    score++;hud();say('ПРОТИВНИК ПОБЕЖДЁН! ВОЗВРАЩЕНИЕ ЧЕРЕЗ 7 СЕК.',1500);
+    score++;
+coins+=10;
+localStorage.setItem('heroCoins',coins);
+document.getElementById('coins').textContent='🪙 '+coins;
+hud();
+say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
    }else{
     playAnimation(b.mesh,'Hit',.08);
    }
