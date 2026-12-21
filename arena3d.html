@@ -736,6 +736,27 @@ function makeFilteredClip(sourceClip,name,bones){
   flash.material.dispose();
  },80);
 }
+
+ function shieldFlash(actor){
+ const flash=new THREE.Mesh(
+  new THREE.SphereGeometry(.38,8,8),
+  new THREE.MeshBasicMaterial({
+   color:0x66ddff,
+   transparent:true,
+   opacity:.85
+  })
+ );
+
+ flash.position.set(0,1.25,.65);
+ actor.add(flash);
+
+ setTimeout(()=>{
+  actor.remove(flash);
+  flash.geometry.dispose();
+  flash.material.dispose();
+ },100);
+}
+ 
 function attack(){
  if(gameOver||attackCooldown>0)return;
 
