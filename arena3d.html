@@ -63,14 +63,113 @@ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);retur
 }
 function character(color){
 const g=new THREE.Group();
-const body= new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,5,10),mat(color));
-body.position.y=1.05;body.castShadow=true;g.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),mat(0xf0c49a));
-head.position.y=1.95;head.castShadow=true;g.add(head);
-const helmet=new THREE.Mesh(new THREE.SphereGeometry(.43,16,10,0,Math.PI*2,0,Math.PI/2),mat(0x596a7d));
-helmet.position.y=2.08;g.add(helmet);
-box(g,.48,1.1,0,.25,.8,.25,0x596a7d);
-box(g,.65,1.35,0,.12,.9,.12,0xc6d4df);
+
+// Ноги
+const legs=mat(0x263b58);
+const leg1=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,.65,10),legs);
+leg1.position.set(-.2,.35,0);
+g.add(leg1);
+const leg2=leg1.clone();
+leg2.position.x=.2;
+g.add(leg2);
+
+// Тело в броне
+const body=new THREE.Mesh(
+new THREE.CapsuleGeometry(.48,.75,6,12),
+mat(color)
+);
+body.position.y=1.05;
+body.castShadow=true;
+g.add(body);
+
+// Нагрудник
+const chest=new THREE.Mesh(
+new THREE.BoxGeometry(.78,.65,.25),
+mat(0x9ebbd5,.35)
+);
+chest.position.set(0,1.2,.39);
+chest.castShadow=true;
+g.add(chest);
+
+// Золотая эмблема
+const emblem=new THREE.Mesh(
+new THREE.OctahedronGeometry(.16),
+mat(0xffcf45,.3)
+);
+emblem.position.set(0,1.25,.55);
+g.add(emblem);
+
+// Голова
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(.34,20,16),
+mat(0xe6b995)
+);
+head.position.y=1.95;
+g.add(head);
+
+// Шлем
+const helmet=new THREE.Mesh(
+new THREE.SphereGeometry(.4,20,12,0,Math.PI*2,0,Math.PI/2),
+mat(0x91a9c2,.3)
+);
+helmet.position.y=2.08;
+g.add(helmet);
+
+// Золотой гребень шлема
+const crest=new THREE.Mesh(
+new THREE.BoxGeometry(.09,.45,.12),
+mat(0xffc33b,.3)
+);
+crest.position.set(0,2.38,0);
+g.add(crest);
+
+// Наплечники
+for(const x of [-.53,.53]){
+const shoulder=new THREE.Mesh(
+new THREE.SphereGeometry(.27,12,10),
+mat(0xe3b83f,.3)
+);
+shoulder.position.set(x,1.48,0);
+shoulder.castShadow=true;
+g.add(shoulder);
+}
+
+// Синий плащ
+const cape=new THREE.Mesh(
+new THREE.BoxGeometry(.85,1.15,.09),
+mat(0x123e9a,.8)
+);
+cape.position.set(0,1.02,-.42);
+cape.rotation.x=-.12;
+g.add(cape);
+
+// Меч в правой руке
+const sword=new THREE.Group();
+const blade=new THREE.Mesh(
+new THREE.BoxGeometry(.13,1.05,.07),
+mat(0xdcecff,.2)
+);
+blade.position.y=.55;
+sword.add(blade);
+
+const guard=new THREE.Mesh(
+new THREE.BoxGeometry(.48,.1,.15),
+mat(0xffc83d,.3)
+);
+guard.position.y=.05;
+sword.add(guard);
+
+const handle=new THREE.Mesh(
+new THREE.CylinderGeometry(.055,.055,.35,8),
+mat(0x59351d)
+);
+handle.position.y=-.17;
+sword.add(handle);
+
+sword.position.set(.62,1.05,.12);
+sword.rotation.z=-.22;
+g.add(sword);
+
 return g;
 }
 const player=character(0x2674df);scene.add(player);player.position.set(0,0,3);
