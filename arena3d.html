@@ -166,6 +166,16 @@ const speedLevelText=document.getElementById('speedLevel');
 const buyDamage=document.getElementById('buyDamage');
 const buyHealth=document.getElementById('buyHealth');
 const buySpeed=document.getElementById('buySpeed');
+const swordLevelText=document.getElementById('swordLevel');
+const armorLevelText=document.getElementById('armorLevel');
+
+const buySword=document.getElementById('buySword');
+const buyArmor=document.getElementById('buyArmor');
+
+let swordLevel=Number(localStorage.getItem('swordLevel')||0);
+let armorLevel=Number(localStorage.getItem('armorLevel')||0);
+
+let armorReduction=armorLevel*.15; 
 
 let damageLevel=Number(localStorage.getItem('damageLevel')||0);
 let healthLevel=Number(localStorage.getItem('healthLevel')||0);
