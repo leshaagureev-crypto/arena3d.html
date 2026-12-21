@@ -251,6 +251,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const player = new THREE.Group();
   let walkTime = 0;
   let knightModel = null;
+  let knightBaseY = 0;
 player.position.set(0,0,3);
 scene.add(player);
 
@@ -273,6 +274,7 @@ player.updateMatrixWorld(true);
 const bounds = new THREE.Box3().setFromObject(model);
 model.position.y -= bounds.min.y;
     model.position.y += 4;
+    knightBaseY = model.position.y;
     message.textContent = 'Нижняя точка: ' + new THREE.Box3().setFromObject(model).min.y.toFixed(2);
 message.style.display = 'block';
 
@@ -495,10 +497,10 @@ message.style.display = 'block';
 
         walkTime += dt * 10;
         if (knightModel) {
-          knightModel.position.y = Math.abs(Math.sin(walkTime)) * 0.06;
+          knightModel.position.y = knightBaseY + Math.abs(Math.sin(walkTime)) * 0.06;
         }
       } else {
-        if (knightModel) knightModel.position.y = 0;
+        if (knightModel) knightModel.position.y = knightBaseY;
       }
       // Поведение ботов
       for(const bot of bots){
