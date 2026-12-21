@@ -206,11 +206,13 @@ function updateShop(){
  swordLevelText.textContent='Уровень '+swordLevel;
  armorLevelText.textContent='Уровень '+armorLevel;
 
- const items=[
-  [buyDamage,'damage',damageLevel],
-  [buyHealth,'health',healthLevel],
-  [buySpeed,'speed',speedLevel]
- ];
+const items=[
+ [buyDamage,'damage',damageLevel],
+ [buyHealth,'health',healthLevel],
+ [buySpeed,'speed',speedLevel],
+ [buySword,'sword',swordLevel],
+ [buyArmor,'armor',armorLevel]
+];
 
  for(const [button,type,level] of items){
   const cost=upgradeCost(type,level);
