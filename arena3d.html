@@ -524,7 +524,7 @@ function playLayerAnimation(actor,key,layer,loop=true,fade=.15){
 
  const current=actions[currentKey];
 
- if(current===next && next.isRunning())return;
+if(currentKey===key && next.enabled)return;
 
  if(current && current!==next){
   current.fadeOut(fade);
