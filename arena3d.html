@@ -578,7 +578,7 @@ function animate(){
   if(inputLength>1){inputX/=inputLength;inputY/=inputLength;}
   const moving=Math.hypot(inputX,inputY)>.08;
   if(moving){
-   const speed=5;
+   const speed=moveSpeed;
    player.position.x+=inputX*speed*dt;player.position.z+=inputY*speed*dt;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
    player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
