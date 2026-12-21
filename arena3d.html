@@ -223,8 +223,12 @@ const items=[
 }
 
 function purchaseUpgrade(type){
- const level=type==='damage'?damageLevel:
-             type==='health'?healthLevel:speedLevel;
+ const level =
+ type==='damage'?damageLevel:
+ type==='health'?healthLevel:
+ type==='speed'?speedLevel:
+ type==='sword'?swordLevel:
+ armorLevel;
  const cost=upgradeCost(type,level);
 
  if(cost===null)return;
