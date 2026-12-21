@@ -262,6 +262,7 @@ loader.load(
 message.textContent = hasSkeleton ? 'Скелет найден!' : 'Скелета нет';
 message.style.display = 'block';
 message.style.display = 'block';
+    console.log('Есть скелет:', hasSkeleton);
     model.scale.setScalar(1.3);
    model.position.set(0,0,0);
 player.add(model);
