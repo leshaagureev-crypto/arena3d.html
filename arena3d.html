@@ -486,6 +486,8 @@ message.style.display = 'block';
         player.position.x+=moveX*speed*dt;
         player.position.z+=moveY*speed*dt;
         player.rotation.y=Math.atan2(moveX,moveY);
+        walkTime += dt * 10;
+player.position.y = Math.abs(Math.sin(walkTime)) * 0.12;
       }
 
       const radius=Math.hypot(player.position.x,player.position.z);
