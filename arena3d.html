@@ -656,7 +656,8 @@ function animate(){
     b.mesh.rotation.y=Math.atan2(dx,dz);
     if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Running_A)playAnimation(b.mesh,'Run',.2);
    }else if(b.cooldown<=0){
-    b.cooldown=1.2;health=Math.max(0,health-8);hud();say('ТЕБЯ АТАКУЮТ!',650);
+    b.cooldown=1.2;const incomingDamage=Math.max(1,Math.round(8*(1-armorReduction)));
+health=Math.max(0,health-incomingDamage);hud();say('ТЕБЯ АТАКУЮТ!',650);
     if(health<=0)endGame();
    }else{
     // Вблизи враг стоит в боевой стойке.
