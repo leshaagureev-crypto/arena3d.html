@@ -717,6 +717,16 @@ function makeFilteredClip(sourceClip,name,bones){
  );
 }
 
+ function hitFlash(actor){
+ const flash=new THREE.PointLight(0xffffff,3,3);
+ flash.position.set(0,1.2,0);
+ actor.add(flash);
+
+ setTimeout(()=>{
+  actor.remove(flash);
+  flash.dispose?.();
+ },120);
+}
 function attack(){
  if(gameOver||attackCooldown>0)return;
 
