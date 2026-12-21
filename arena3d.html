@@ -837,47 +837,76 @@ function getChestPosition(actor){
 }
 
 
-function playSwordClang(){
- const audioCtx=window.audioCtx||(window.audioCtx=new (window.AudioContext||window.webkitAudioContext)());
 
- if(audioCtx.state==='suspended'){
-  audioCtx.resume();
+function playSwordClang(){
+ const ctx=window.audioCtx||(window.audioCtx=new (window.AudioContext||window.webkitAudioContext)());
+
+ if(ctx.state==='suspended')ctx.resume();
+
+ const now=ctx.currentTime;
+
+ // Короткий металлический звон
+ const frequencies=[420,680,1120,1780];
+
+ frequencies.forEach((frequency,i)=>{
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+
+  osc.type='sine';
+  osc.frequency.setValueAtTime(frequency,now);
+  osc.frequency.exponentialRampToValueAtTime(
+   frequency*.72,
+   now+.32
+  );
+
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.linearRampToValueAtTime(
+   .16/(i+1),
+   now+.008
+  );
+  gain.gain.exponentialRampToValueAtTime(
+   .0001,
+   now+.38
+  );
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now+.4);
+ });
+
+ // Короткий металлический скрежет
+ const buffer=ctx.createBuffer(
+  1,
+  Math.floor(ctx.sampleRate*.09),
+  ctx.sampleRate
+ );
+
+ const data=buffer.getChannelData(0);
+
+ for(let i=0;i<data.length;i++){
+  data[i]=(Math.random()*2-1)*(1-i/data.length);
  }
 
- const now=audioCtx.currentTime;
+ const noise=ctx.createBufferSource();
+ const filter=ctx.createBiquadFilter();
+ const noiseGain=ctx.createGain();
 
- const osc=audioCtx.createOscillator();
- const gain=audioCtx.createGain();
+ noise.buffer=buffer;
+ filter.type='highpass';
+ filter.frequency.value=1800;
 
- osc.type='triangle';
- osc.frequency.setValueAtTime(1100,now);
- osc.frequency.exponentialRampToValueAtTime(320,now+.22);
+ noiseGain.gain.setValueAtTime(.12,now);
+ noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.09);
 
- gain.gain.setValueAtTime(.35,now);
- gain.gain.exponentialRampToValueAtTime(.001,now+.28);
+ noise.connect(filter);
+ filter.connect(noiseGain);
+ noiseGain.connect(ctx.destination);
 
- osc.connect(gain);
- gain.connect(audioCtx.destination);
-
- osc.start(now);
- osc.stop(now+.3);
-
- const osc2=audioCtx.createOscillator();
- const gain2=audioCtx.createGain();
-
- osc2.type='sine';
- osc2.frequency.setValueAtTime(1850,now);
- osc2.frequency.exponentialRampToValueAtTime(700,now+.16);
-
- gain2.gain.setValueAtTime(.16,now);
- gain2.gain.exponentialRampToValueAtTime(.001,now+.18);
-
- osc2.connect(gain2);
- gain2.connect(audioCtx.destination);
-
- osc2.start(now);
- osc2.stop(now+.2);
+ noise.start(now);
 }
+
  
  
 function swordSparks(position){
