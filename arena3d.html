@@ -36,7 +36,7 @@ canvas{display:block}
   <button id="music" aria-label="Музыка">♫ ВКЛ</button>
 </div>
 <div id="banner">ГОТОВЬСЯ К БОЮ!</div>
-<div id="hint">Джойстик — движение · АТАКА — удар · Зелёный круг — лечение</div>
+<div id="hint">WASD — движение · ПКМ — удар · Джойстик и кнопка АТАКА на телефоне</div>
 <div id="controls">
   <div id="stickArea"><div id="stick"></div></div>
   <button id="attack">АТАКА</button>
@@ -59,7 +59,7 @@ canvas{display:block}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
-import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
 const MODEL_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/knight-model.glb';
 const root=document.getElementById('game');
@@ -71,6 +71,7 @@ const stick=document.getElementById('stick');
 const attackButton=document.getElementById('attack');
 const restartButton=document.getElementById('restart');
 const musicButton=document.getElementById('music');
+const coinsText=document.getElementById('coins');
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8eb8d2);
@@ -150,7 +151,7 @@ function makeFallbackHero(color,accent){
 }
 
 function prepareModel(source){
-const model=cloneSkeleton(source);
+ const model=SkeletonUtils.clone(source);
  model.traverse(o=>{
   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
  });
@@ -262,37 +263,26 @@ loader.load(MODEL_URL,gltf=>{
  say('МОДЕЛЬ НЕ ЗАГРУЗИЛАСЬ — ПРОВЕРЬ ССЫЛКУ GLB',3500);
 });
 
-let health=100,score=0;
-let coins=Number(localStorage.getItem('heroCoins')||0);
-let gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
+let health=100,score=0,coins=Number(localStorage.getItem('heroCoins')||0),gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
 let playerState='Idle',playerAttackAction=null;
-  const keyboard={w:false,a:false,s:false,d:false};
+coinsText.textContent='🪙 '+coins;
 
+// Управление на компьютере: WASD и стрелки.
+const keyboard={w:false,a:false,s:false,d:false,arrowup:false,arrowleft:false,arrowdown:false,arrowright:false};
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
- if(k in keyboard){
-  keyboard[k]=true;
-  e.preventDefault();
- }
+ if(Object.prototype.hasOwnProperty.call(keyboard,k)){keyboard[k]=true;e.preventDefault();}
 });
-
 window.addEventListener('keyup',e=>{
  const k=e.key.toLowerCase();
- if(k in keyboard){
-  keyboard[k]=false;
-  e.preventDefault();
- }
+ if(Object.prototype.hasOwnProperty.call(keyboard,k)){keyboard[k]=false;e.preventDefault();}
 });
-
-window.addEventListener('blur',()=>{
- for(const k in keyboard) keyboard[k]=false;
-});
+window.addEventListener('blur',()=>{for(const k in keyboard)keyboard[k]=false;});
 
 function hud(){
  healthFill.style.width=health+'%';
  healthFill.style.background=health>35?'linear-gradient(90deg,#28c76f,#8be66e)':'#ed5549';
  scoreText.textContent=score;
- document.getElementById('coins').textContent='🪙 '+coins;
 }
 let bannerTimer;
 function say(t,ms=1300){
@@ -314,17 +304,13 @@ function attack(){
   const dir=delta.clone().normalize();
   if(d<2.9 && forward.dot(dir)>.05){
    b.hp--;hit=true;
-if(navigator.vibrate) navigator.vibrate(45);
+   if(navigator.vibrate)navigator.vibrate(45);
    b.mesh.position.add(dir.multiplyScalar(.55));
-  if(b.hp<=0){
-    if(navigator.vibrate) navigator.vibrate([70,35,110]);
+   if(b.hp<=0){
+    if(navigator.vibrate)navigator.vibrate([70,35,110]);
     b.alive=false;b.mesh.visible=false;b.respawn=7;
-    score++;
-coins+=10;
-localStorage.setItem('heroCoins',coins);
-document.getElementById('coins').textContent='🪙 '+coins;
-hud();
-say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
+    score++;coins+=10;localStorage.setItem('heroCoins',String(coins));
+    coinsText.textContent='🪙 '+coins;hud();say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
    }else{
     playAnimation(b.mesh,'Hit',.08);
    }
@@ -332,38 +318,12 @@ say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
  }
  if(!hit)say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
 }
-  
-  window.addEventListener('contextmenu',e=>{
- e.preventDefault();
-});
-
-window.addEventListener('pointerdown',e=>{
- if(e.button===2){
-  e.preventDefault();
-  attack();
- }
-},true);
-  
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
 
-window.addEventListener('keydown',e=>{
- const k=e.key.toLowerCase();
- if(k in keyboard){
-  keyboard[k]=true;
-  e.preventDefault();
- }
-});
-
-window.addEventListener('keyup',e=>{
- const k=e.key.toLowerCase();
- if(k in keyboard){
-  keyboard[k]=false;
-  e.preventDefault();
- }
-});
-
-window.addEventListener('blur',()=>{
- for(const k in keyboard) keyboard[k]=false;
+// Правая кнопка мыши — удар; отключаем системное контекстное меню.
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('mousedown',e=>{
+ if(e.button===2){e.preventDefault();attack();}
 });
 
 function setStick(x,y){
@@ -434,16 +394,11 @@ function animate(){
  if(!gameOver){
   attackCooldown=Math.max(0,attackCooldown-dt);
   attackTimer=Math.max(0,attackTimer-dt);
- let inputX=moveX+(keyboard.d?1:0)-(keyboard.a?1:0);
-let inputY=moveY+(keyboard.s?1:0)-(keyboard.w?1:0);
-
-const inputLength=Math.hypot(inputX,inputY);
-if(inputLength>1){
- inputX/=inputLength;
- inputY/=inputLength;
-}
-
-const moving=Math.hypot(inputX,inputY)>.08;
+  let inputX=moveX+(keyboard.d?1:0)+(keyboard.arrowright?1:0)-(keyboard.a?1:0)-(keyboard.arrowleft?1:0);
+  let inputY=moveY+(keyboard.s?1:0)+(keyboard.arrowdown?1:0)-(keyboard.w?1:0)-(keyboard.arrowup?1:0);
+  const inputLength=Math.hypot(inputX,inputY);
+  if(inputLength>1){inputX/=inputLength;inputY/=inputLength;}
+  const moving=Math.hypot(inputX,inputY)>.08;
   if(moving){
    const speed=5;
    player.position.x+=inputX*speed*dt;player.position.z+=inputY*speed*dt;
