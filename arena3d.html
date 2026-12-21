@@ -606,6 +606,7 @@ const attackSource=
  findClip('Dualwield_Melee_Attack_Chop') ||
  findClip('Dualwield_Melee_Attack_Slice') ||
  findClip('Dualwield_Melee_Attack_Stab');
+console.log('ДЛИТЕЛЬНОСТЬ УДАРА:',attackSource?.duration);
  
 const layerClips={
  attackUpper:makeFilteredClip(attackSource,'Attack_Upper',UPPER_BONES),
