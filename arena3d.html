@@ -271,6 +271,7 @@ function hud(){
  healthFill.style.width=health+'%';
  healthFill.style.background=health>35?'linear-gradient(90deg,#28c76f,#8be66e)':'#ed5549';
  scoreText.textContent=score;
+ document.getElementById('coins').textContent='🪙 '+coins;
 }
 let bannerTimer;
 function say(t,ms=1300){
