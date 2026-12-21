@@ -457,8 +457,9 @@ window.addEventListener('keyup',e=>{
 window.addEventListener('blur',()=>{for(const k in keyboard)keyboard[k]=false;});
 
 function hud(){
- healthFill.style.width=health+'%';
- healthFill.style.background=health>35?'linear-gradient(90deg,#28c76f,#8be66e)':'#ed5549';
+ healthFill.style.width=(health/maxHealth*100)+'%';
+ healthFill.style.background=health/maxHealth>.35
+  ?'linear-gradient(90deg,#28c76f,#8be66e)':'#ed5549';
  scoreText.textContent=score;
 }
 let bannerTimer;
