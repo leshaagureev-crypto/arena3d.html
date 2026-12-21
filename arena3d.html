@@ -600,6 +600,11 @@ for(const clip of modelClips){
  // Создаём независимые слои анимации
 const findClip=name=>modelClips.find(c=>c.name===name);
 
+const attackSource=
+ findClip('Dualwield_Melee_Attack_Chop') ||
+ findClip('Dualwield_Melee_Attack_Slice') ||
+ findClip('Dualwield_Melee_Attack_Stab');
+ 
 const layerClips={
  blockStart:makeFilteredClip(findClip('Block_Attack'),'BlockStart_Upper',UPPER_BONES),
  block:makeFilteredClip(findClip('Block'),'Block_Upper',UPPER_BONES),
