@@ -714,14 +714,35 @@ function animate(){
   const inputLength=Math.hypot(inputX,inputY);
   if(inputLength>1){inputX/=inputLength;inputY/=inputLength;}
   const moving=Math.hypot(inputX,inputY)>.08;
-  if(moving){
+  
+if(moving){
    const speed=moveSpeed;
-   player.position.x+=inputX*speed*dt;player.position.z+=inputY*speed*dt;
+   player.position.x+=inputX*speed*dt;
+   player.position.z+=inputY*speed*dt;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
    player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
    player.rotation.y=Math.atan2(inputX,inputY);
-   if(attackTimer<=0 && playerState!=='Run'){playAnimation(player,'Run',.18);playerState='Run';}
-  }else if(attackTimer<=0 && playerState!=='Idle'){playAnimation(player,'Idle',.2);playerState='Idle';}
+  }
+
+  if(isBlocking && attackTimer<=0){
+   const startAction=player.userData.actions['Block_Attack'];
+
+   if(startAction && startAction.isRunning()){
+    playerState='BlockStart';
+   }else if(playerState!=='Block'){
+    playAnimation(player,'Block',.15);
+    playerState='Block';
+   }
+  }else if(attackTimer<=0){
+   if(moving && playerState!=='Run'){
+    playAnimation(player,'Run',.18);
+    playerState='Run';
+   }else if(!moving && playerState!=='Idle'){
+    playAnimation(player,'Idle',.2);
+    playerState='Idle';
+   }
+  }
+
 
   // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
   if(healCooldown<=0 && health<100 && Math.hypot(player.position.x+6,player.position.z)<1.45){
