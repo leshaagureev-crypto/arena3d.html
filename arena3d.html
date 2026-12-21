@@ -32,10 +32,10 @@ canvas{display:block}
 <div id="topbar">
   <div class="pill">⚔ БИТВА ГЕРОЕВ</div>
   <div class="pill" id="round">АРЕНА · 4 ПРОТИВНИКА</div>
-  <button id="music" aria-label="Музыка">♫</button>
+  <button id="music" aria-label="Музыка">♫ ВКЛ</button>
 </div>
 <div id="banner">ГОТОВЬСЯ К БОЮ!</div>
-<div id="hint">Двигай джойстик · Нажимай «АТАКА» рядом с врагом</div>
+<div id="hint">Джойстик — движение · АТАКА — удар · Зелёный круг — лечение</div>
 <div id="controls">
   <div id="stickArea"><div id="stick"></div></div>
   <button id="attack">АТАКА</button>
@@ -57,7 +57,10 @@ canvas{display:block}
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { SkeletonUtils } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
+const MODEL_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/knight-model.glb';
 const root=document.getElementById('game');
 const banner=document.getElementById('banner');
 const healthFill=document.getElementById('healthFill');
@@ -74,7 +77,7 @@ scene.fog=new THREE.Fog(0x8eb8d2,27,58);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,120);
 camera.position.set(0,13,16);
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -86,358 +89,340 @@ const sun=new THREE.DirectionalLight(0xffffff,2.4);
 sun.position.set(-8,17,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-20;sun.shadow.camera.right=20;sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;
 scene.add(sun);
+
 const mat=(c,m=0.05,r=.62)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
-const grass=mat(0x68885b), stone=mat(0x7d898b), darkStone=mat(0x3d515d), gold=mat(0xf5bd42,.55), steel=mat(0xcbd7df,.8);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(17,72),grass);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const inner=new THREE.Mesh(new THREE.CircleGeometry(25,72),mat(0x82966b));inner.rotation.x=-Math.PI/2;inner.position.y=-.035;inner.receiveShadow=true;scene.add(inner);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(13.2,.16,10,90),gold);ring.rotation.x=Math.PI/2;ring.position.y=.07;scene.add(ring);
+const grass=mat(0x68885b),stone=mat(0x7d898b),darkStone=mat(0x3d515d),gold=mat(0xf5bd42,.55);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(17,72),grass);
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const outer=new THREE.Mesh(new THREE.CircleGeometry(25,72),mat(0x82966b));
+outer.rotation.x=-Math.PI/2;outer.position.y=-.035;outer.receiveShadow=true;scene.add(outer);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(13.2,.16,10,90),gold);
+ring.rotation.x=Math.PI/2;ring.position.y=.07;scene.add(ring);
+
 for(let i=0;i<28;i++){
  const a=i/28*Math.PI*2;
  const block=new THREE.Mesh(new THREE.BoxGeometry(1.95,1.15,.9),i%2?stone:darkStone);
- block.position.set(Math.cos(a)*15.9,.57,Math.sin(a)*15.9);block.rotation.y=-a;block.castShadow=true;block.receiveShadow=true;scene.add(block);
- if(i%4===0){const p=new THREE.Mesh(new THREE.CylinderGeometry(.38,.5,2.5,8),stone);p.position.set(Math.cos(a)*15.8,1.75,Math.sin(a)*15.8);p.castShadow=true;scene.add(p);}
+ block.position.set(Math.cos(a)*15.9,.57,Math.sin(a)*15.9);block.rotation.y=-a;
+ block.castShadow=true;block.receiveShadow=true;scene.add(block);
+ if(i%4===0){
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.38,.5,2.5,8),stone);
+  p.position.set(Math.cos(a)*15.8,1.75,Math.sin(a)*15.8);p.castShadow=true;scene.add(p);
+ }
 }
-for(let i=0;i<18;i++){const a=i*2.4,r=10+(i%4)*.7;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.42),stone);rock.position.set(Math.cos(a)*r,.28,Math.sin(a)*r);rock.scale.y=.65;rock.castShadow=true;scene.add(rock);}
-function makeHero(color,accent,skin=0xf0bd91,enemy=false){
+for(let i=0;i<18;i++){
+ const a=i*2.4,r=10+(i%4)*.7;
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.42),stone);
+ rock.position.set(Math.cos(a)*r,.28,Math.sin(a)*r);rock.scale.y=.65;rock.castShadow=true;scene.add(rock);
+}
+
+// Станция лечения: зелёная площадка с вращающимся крестом.
+const healStation=new THREE.Group();
+healStation.position.set(-6,0,0);
+const healBase=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.2,.18,32),mat(0x1b8b58,.25,.35));
+healBase.position.y=.1;healBase.receiveShadow=true;healStation.add(healBase);
+const healRing=new THREE.Mesh(new THREE.TorusGeometry(.78,.075,10,40),mat(0x79ffb2,.15,.3));
+healRing.rotation.x=Math.PI/2;healRing.position.y=.23;healStation.add(healRing);
+const crossMat=new THREE.MeshStandardMaterial({color:0x9dffc2,emissive:0x1b9b55,emissiveIntensity:1.1});
+const crossV=new THREE.Mesh(new THREE.BoxGeometry(.22,.9,.2),crossMat);
+const crossH=new THREE.Mesh(new THREE.BoxGeometry(.72,.22,.2),crossMat);
+crossV.position.y=1.15;crossH.position.y=1.22;
+healStation.add(crossV,crossH);scene.add(healStation);
+const healLight=new THREE.PointLight(0x3cff91,1.8,5);healLight.position.set(-6,1.4,0);scene.add(healLight);
+let healCooldown=0,healPulse=0;
+
+let modelTemplate=null,modelClips=[],modelReady=false;
+const mixers=[];
+const loader=new GLTFLoader();
+let modelLoadFailed=false;
+
+function makeFallbackHero(color,accent){
  const group=new THREE.Group();
- const armor=mat(color,.22), trim=mat(accent,.52), skinMat=mat(skin), cloth=mat(enemy?0x422f51:0x173e78), boot=mat(0x273542,.12);
- const rootBone=new THREE.Group();group.add(rootBone);
- const mesh=(parent,geo,material,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
- const box=(p,w,h,d,m,x,y,z)=>mesh(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);
- const sph=(p,r,m,x,y,z,sx=1,sy=1,sz=1)=>mesh(p,new THREE.SphereGeometry(r,16,12),m,x,y,z,sx,sy,sz);
- const limb=(x,y)=>{const pivot=new THREE.Group();pivot.position.set(x,y,0);rootBone.add(pivot);return pivot;};
-
- const legs=[];
- for(const side of [-1,1]){
-  const hip=limb(side*.25,.92);
-  box(hip,.31,.43,.34,armor,0,-.2,0);
-  const knee=new THREE.Group();knee.position.y=-.4;hip.add(knee);
-  box(knee,.29,.42,.32,trim,0,-.19,0);
-  box(knee,.36,.17,.46,boot,0,-.4,.07);
-  box(hip,.34,.12,.38,trim,0,-.02,0);
-  legs.push({hip,knee});
- }
-
- const torso=new THREE.Group();torso.position.set(0,1.23,0);rootBone.add(torso);
- sph(torso,.48,armor,0,.12,0,1.05,1.12,.72);
- box(torso,.82,.18,.65,trim,0,-.22,0);
- box(torso,.88,.13,.68,armor,0,.34,0);
- box(torso,.23,.22,.69,trim,0,-.22,.02);
- sph(torso,.12,trim,0,.15,.36,1,1,.35);
-
- const arms=[];
- for(const side of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(side*.52,.28,0);torso.add(arm);
-  sph(arm,.29,trim,0,0,0,1.18,.88,1);
-  box(arm,.27,.42,.3,armor,0,-.25,0);
-  const fore=new THREE.Group();fore.position.y=-.42;arm.add(fore);
-  box(fore,.25,.4,.28,trim,0,-.18,.02);
-  sph(fore,.14,skinMat,0,-.42,.04,1,.9,1);
-  arms.push({arm,fore});
- }
-
- box(torso,.52,.66,.16,cloth,0,-.02,-.38);
- box(torso,.58,.12,.2,trim,0,.25,-.39);
-
- const head=new THREE.Group();head.position.set(0,.82,0);torso.add(head);
- box(head,.28,.22,.27,skinMat,0,-.12,0);
- sph(head,.34,skinMat,0,.1,0,1,1.08,.92);
- sph(head,.39,armor,0,.22,-.015,1.08,.78,1.02);
- box(head,.66,.15,.58,trim,0,.04,.01);
- box(head,.48,.12,.12,steel,0,.10,.32);
- box(head,.13,.07,.04,mat(0x24303a),0,.10,.39);
- const crest=mesh(head,new THREE.ConeGeometry(.13,.48,6),trim,0,.62,-.02);crest.rotation.z=.08;
-
- for(const side of [-1,1]){box(head,.13,.32,.32,trim,side*.34,.05,0);}
-
- const sword=new THREE.Group();
- box(sword,.105,.92,.075,steel,0,.48,0);
- const tip=mesh(sword,new THREE.ConeGeometry(.075,.2,4),steel,0,1.02,0);tip.rotation.z=Math.PI;
- box(sword,.48,.12,.15,trim,0,.08,0);
- box(sword,.10,.32,.11,boot,0,-.13,0);
- arms[1].fore.add(sword);sword.position.set(0,-.43,.02);sword.rotation.z=-.18;
-
- group.userData={legs,arms,torso,head,sword,phase:Math.random()*5,alive:true};
+ const armor=mat(color,.22),trim=mat(accent,.52),boot=mat(0x273542,.12);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.75,5,8),armor);
+ body.position.y=1.15;body.castShadow=true;group.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),trim);
+ head.position.y=1.9;head.castShadow=true;group.add(head);
+ const sword=new THREE.Mesh(new THREE.BoxGeometry(.09,.95,.09),mat(0xcbd7df,.8));
+ sword.position.set(.55,1.15,.05);sword.castShadow=true;group.add(sword);
+ group.userData={fallback:true};
  return group;
 }
 
-const player=makeHero(0x2674df,0xf6c64e,0xf0bd91,false);
+function prepareModel(source){
+ const model=SkeletonUtils.clone(source);
+ model.traverse(o=>{
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+ });
+ const bounds=new THREE.Box3().setFromObject(model);
+ const size=bounds.getSize(new THREE.Vector3());
+ const scale=2.25/Math.max(size.y,.001);
+ model.scale.setScalar(scale);
+ const scaledBounds=new THREE.Box3().setFromObject(model);
+ model.position.y-=scaledBounds.min.y;
+ // Большинство игровых GLB смотрят вдоль -Z; поворот оставлен нулевым,
+ // направление управления и анимации можно будет скорректировать после проверки в браузере.
+ return model;
+}
+
+function createFighter(color,accent,isPlayer=false){
+ let model;
+ if(modelTemplate){
+  model=prepareModel(modelTemplate);
+ }else{
+  model=makeFallbackHero(color,accent);
+ }
+ const holder=new THREE.Group();
+ holder.add(model);
+ holder.userData={mixer:null,actions:{},currentAction:null,model,alive:true};
+ if(modelTemplate && modelClips.length){
+  const mixer=new THREE.AnimationMixer(model);
+  holder.userData.mixer=mixer;
+  mixers.push(mixer);
+  const actions={};
+  for(const clip of modelClips) actions[clip.name]=mixer.clipAction(clip);
+  holder.userData.actions=actions;
+  playAnimation(holder,'Idle',.15);
+ }
+ return holder;
+}
+
+function playAnimation(actor,kind,fade=.18){
+ const data=actor.userData;
+ if(!data || !data.actions)return;
+ const names=Object.keys(data.actions);
+ const exact={
+  Idle:['Idle'],
+  Walk:['Walking_C','Walking_A','Walking_B'],
+  Run:['Running_A','Running_B'],
+  Attack:['1H_Melee_Attack_Stab','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Chop'],
+  Hit:['Block_Hit','Block'],
+  Death:['Death_A']
+ }[kind]||[];
+ let chosen=exact.find(n=>data.actions[n]);
+ if(!chosen && kind==='Walk')chosen=names.find(n=>/walk/i.test(n));
+ if(!chosen && kind==='Run')chosen=names.find(n=>/run/i.test(n));
+ if(!chosen && kind==='Idle')chosen=names.find(n=>/idle/i.test(n));
+ if(!chosen && kind==='Attack')chosen=names.find(n=>/attack/i.test(n));
+ if(!chosen)return;
+ const next=data.actions[chosen];
+ if(data.currentAction===next && kind!=='Attack')return;
+ if(data.currentAction && data.currentAction!==next)data.currentAction.fadeOut(fade);
+ next.reset();
+ next.enabled=true;
+ next.setLoop(kind==='Attack'||kind==='Death'?THREE.LoopOnce:THREE.LoopRepeat,kind==='Attack'||kind==='Death'?1:Infinity);
+ next.clampWhenFinished=kind==='Attack'||kind==='Death';
+ next.fadeIn(fade).play();
+ data.currentAction=next;
+}
+
+const player=createFighter(0x2674df,0xf6c64e,true);
 player.position.set(0,0,3);scene.add(player);
 
-const botPalette=[[0xd94b3e,0xffc44f,0xe9ad82],[0x8d55c7,0x55d9df,0xd99b78],[0x279b78,0xf1ce50,0xe8b18b],[0xc47b28,0xeeeeee,0xe2aa7d]];
+const botPalette=[[0xd94b3e,0xffc44f],[0x8d55c7,0x55d9df],[0x279b78,0xf1ce50],[0xc47b28,0xeeeeee]];
 const bots=[];
 for(let i=0;i<4;i++){
- const c=botPalette[i];
- const b=makeHero(c[0],c[1],c[2],true);
  const a=i/4*Math.PI*2;
- b.position.set(Math.cos(a)*7,0,Math.sin(a)*7-1);
- scene.add(b);
- bots.push({mesh:b,hp:2,alive:true,cooldown:.8});
+ const bot=createFighter(botPalette[i][0],botPalette[i][1]);
+ const spawn=new THREE.Vector3(Math.cos(a)*7,0,Math.sin(a)*7-1);
+ bot.position.copy(spawn);scene.add(bot);
+ bots.push({mesh:bot,hp:2,alive:true,cooldown:.8,respawn:0,spawn});
 }
-let health=100,score=0,gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null,walkTime=0;
+
+// Загружаем именно анимированный GLB из репозитория.
+loader.load(MODEL_URL,gltf=>{
+ modelTemplate=gltf.scene;
+ modelClips=gltf.animations||[];
+ modelReady=true;
+ // Меняем временных персонажей на настоящую модель, сохраняя позиции и параметры.
+ const oldPlayer=player.children[0];
+ player.remove(oldPlayer);
+ const realPlayer=prepareModel(modelTemplate);
+ player.add(realPlayer);
+ const playerMixer=new THREE.AnimationMixer(realPlayer);
+ player.userData.model=realPlayer;player.userData.mixer=playerMixer;mixers.push(playerMixer);
+ player.userData.actions={};
+ for(const clip of modelClips)player.userData.actions[clip.name]=playerMixer.clipAction(clip);
+ player.userData.currentAction=null;playAnimation(player,'Idle',.01);
+
+ for(const b of bots){
+  const old=b.mesh.children[0];
+  b.mesh.remove(old);
+  const real=prepareModel(modelTemplate);
+  b.mesh.add(real);
+  const mixer=new THREE.AnimationMixer(real);b.mesh.userData.model=real;b.mesh.userData.mixer=mixer;mixers.push(mixer);
+  b.mesh.userData.actions={};
+  for(const clip of modelClips)b.mesh.userData.actions[clip.name]=mixer.clipAction(clip);
+  b.mesh.userData.currentAction=null;playAnimation(b.mesh,'Idle',.01);
+ }
+ say('РЫЦАРЬ ЗАГРУЖЕН! АНИМАЦИИ ГОТОВЫ.',2200);
+},undefined,error=>{
+ console.error('Не удалось загрузить knight-model.glb:',error);
+ modelLoadFailed=true;
+ say('МОДЕЛЬ НЕ ЗАГРУЗИЛАСЬ — ПРОВЕРЬ ССЫЛКУ GLB',3500);
+});
+
+let health=100,score=0,gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
+let playerState='Idle',playerAttackAction=null;
 
 function hud(){
  healthFill.style.width=health+'%';
  healthFill.style.background=health>35?'linear-gradient(90deg,#28c76f,#8be66e)':'#ed5549';
  scoreText.textContent=score;
 }
-
 let bannerTimer;
 function say(t,ms=1300){
- banner.textContent=t;
- banner.style.opacity='1';
+ banner.textContent=t;banner.style.opacity='1';
  clearTimeout(bannerTimer);
  if(ms>0)bannerTimer=setTimeout(()=>banner.style.opacity='0',ms);
 }
 
 function attack(){
  if(gameOver||attackCooldown>0)return;
- attackCooldown=.48;
- attackTimer=.34;
+ attackCooldown=.62;attackTimer=.75;playerState='Attack';
+ playAnimation(player,'Attack',.08);
+ const forward=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
  let hit=false;
-
  for(const b of bots){
   if(!b.alive)continue;
-  const d=player.position.distanceTo(b.mesh.position);
-  if(d<2.7){
-   b.hp--;
-   hit=true;
-   const v=b.mesh.position.clone().sub(player.position).normalize();
-   b.mesh.position.add(v.multiplyScalar(.55));
+  const delta=b.mesh.position.clone().sub(player.position);
+  const d=delta.length();
+  const dir=delta.clone().normalize();
+  if(d<2.9 && forward.dot(dir)>.05){
+   b.hp--;hit=true;
+   b.mesh.position.add(dir.multiplyScalar(.55));
    if(b.hp<=0){
-    b.alive=false;
-    scene.remove(b.mesh);
-    score++;
-    hud();
-    say('ПРОТИВНИК ПОБЕЖДЁН!');
+    b.alive=false;b.mesh.visible=false;b.respawn=7;
+    score++;hud();say('ПРОТИВНИК ПОБЕЖДЁН! ВОЗВРАЩЕНИЕ ЧЕРЕЗ 7 СЕК.',1500);
+   }else{
+    playAnimation(b.mesh,'Hit',.08);
    }
   }
  }
-
- if(!hit)say('ПОДОЙДИ БЛИЖЕ К ПРОТИВНИКУ',800);
-
- if(bots.every(b=>!b.alive)){
-  gameOver=true;
-  say('ПОБЕДА! ТЫ ЧЕМПИОН АРЕНЫ!',0);
-  restartButton.style.display='block';
- }
+ if(!hit)say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
 }
-
-attackButton.addEventListener('pointerdown',e=>{
- e.preventDefault();
- attack();
-});
+attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
 
 function setStick(x,y){
- const r=stickArea.getBoundingClientRect();
- const cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=x-cx,dy=y-cy;
- const max=38,len=Math.hypot(dx,dy);
+ const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=x-cx,dy=y-cy;const max=38,len=Math.hypot(dx,dy);
  if(len>max){dx=dx/len*max;dy=dy/len*max;}
  stick.style.transform=`translate(${dx}px,${dy}px)`;
- moveX=dx/max;
- moveY=dy/max;
+ moveX=dx/max;moveY=dy/max;
 }
-
-function resetStick(){
- stick.style.transform='translate(0,0)';
- moveX=0;
- moveY=0;
- stickPointer=null;
-}
-
-stickArea.addEventListener('pointerdown',e=>{
- e.preventDefault();
- stickPointer=e.pointerId;
- stickArea.setPointerCapture(e.pointerId);
- setStick(e.clientX,e.clientY);
-});
-
-stickArea.addEventListener('pointermove',e=>{
- if(e.pointerId===stickPointer)setStick(e.clientX,e.clientY);
-});
-
-stickArea.addEventListener('pointerup',e=>{
- if(e.pointerId===stickPointer)resetStick();
-});
-
+function resetStick(){stick.style.transform='translate(0,0)';moveX=0;moveY=0;stickPointer=null;}
+stickArea.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stickArea.setPointerCapture(e.pointerId);setStick(e.clientX,e.clientY);});
+stickArea.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e.clientX,e.clientY);});
+stickArea.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick();});
 stickArea.addEventListener('pointercancel',resetStick);
 
+// Музыка запускается только после нажатия пользователя; resume ожидается явно.
 let audioCtx=null,musicOn=false,musicTimer=null,musicStep=0;
-
-function startMusic(){
- if(musicOn)return;
+async function startMusic(){
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC){say('БРАУЗЕР НЕ ПОДДЕРЖИВАЕТ МУЗЫКУ');return;}
- audioCtx=audioCtx||new AC();
- audioCtx.resume();
- musicOn=true;
- musicButton.textContent='♫';
- musicButton.style.background='#236b58';
-
- const notes=[220,261.63,329.63,392,329.63,261.63,196,246.94];
- const bass=[110,110,130.81,130.81,98,98,123.47,123.47];
-
- function beat(){
-  if(!musicOn)return;
-  const now=audioCtx.currentTime;
-  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-  osc.type='triangle';
-  osc.frequency.value=notes[musicStep%notes.length];
-  gain.gain.setValueAtTime(.0001,now);
-  gain.gain.exponentialRampToValueAtTime(.045,now+.025);
-  gain.gain.exponentialRampToValueAtTime(.0001,now+.32);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start(now);
-  osc.stop(now+.34);
-
-  if(musicStep%2===0){
-   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-   o.type='sine';
-   o.frequency.value=bass[(musicStep/2)%bass.length];
-   g.gain.setValueAtTime(.0001,now);
-   g.gain.exponentialRampToValueAtTime(.035,now+.03);
-   g.gain.exponentialRampToValueAtTime(.0001,now+.42);
-   o.connect(g);
-   g.connect(audioCtx.destination);
-   o.start(now);
-   o.stop(now+.45);
+ try{
+  if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==='suspended')await audioCtx.resume();
+  musicOn=true;musicButton.textContent='♫ ВЫКЛ';musicButton.style.background='#236b58';
+  clearTimeout(musicTimer);
+  const notes=[220,261.63,329.63,392,329.63,261.63,196,246.94];
+  const bass=[110,110,130.81,130.81,98,98,123.47,123.47];
+  function beat(){
+   if(!musicOn||!audioCtx)return;
+   const now=audioCtx.currentTime;
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   osc.type='triangle';osc.frequency.setValueAtTime(notes[musicStep%notes.length],now);
+   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.055,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.34);
+   osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.36);
+   if(musicStep%2===0){
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(bass[(musicStep/2)%bass.length],now);
+    g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.04,now+.03);g.gain.exponentialRampToValueAtTime(.0001,now+.45);
+    o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+.47);
+   }
+   musicStep++;musicTimer=setTimeout(beat,360);
   }
-
-  musicStep++;
-  musicTimer=setTimeout(beat,360);
- }
- beat();
+  beat();
+ }catch(err){console.error('Audio error:',err);musicOn=false;musicButton.textContent='♫ ВКЛ';say('НЕ УДАЛОСЬ ВКЛЮЧИТЬ МУЗЫКУ',1800);}
 }
+function stopMusic(){musicOn=false;clearTimeout(musicTimer);musicButton.textContent='♫ ВКЛ';musicButton.style.background='#142437e8';}
+musicButton.addEventListener('pointerdown',e=>{e.preventDefault();if(musicOn)stopMusic();else startMusic();});
 
-function stopMusic(){
- musicOn=false;
- clearTimeout(musicTimer);
- musicButton.textContent='♪';
- musicButton.style.background='#142437e8';
-}
-
-musicButton.addEventListener('click',()=>{
- if(musicOn)stopMusic();
- else startMusic();
-});
-function endGame(){
- gameOver=true;
- say('ТЫ ПРОИГРАЛ. ПОПРОБУЙ ЕЩЁ РАЗ!',0);
- restartButton.style.display='block';
-}
-
+function endGame(){gameOver=true;say('ТЫ ПРОИГРАЛ. ПОПРОБУЙ ЕЩЁ РАЗ!',0);restartButton.style.display='block';}
 function restart(){
- health=100;
- score=0;
- gameOver=false;
- attackCooldown=0;
- attackTimer=0;
- walkTime=0;
- player.position.set(0,0,3);
- player.rotation.set(0,0,0);
-
- bots.forEach((b,i)=>{
-  const a=i/4*Math.PI*2;
-  b.hp=2;
-  b.alive=true;
-  b.cooldown=.8;
-  b.mesh.position.set(Math.cos(a)*7,0,Math.sin(a)*7-1);
-  b.mesh.visible=true;
-  scene.add(b.mesh);
- });
-
- restartButton.style.display='none';
- hud();
- say('НОВЫЙ БОЙ! УДАЧИ!',1700);
+ health=100;score=0;gameOver=false;attackCooldown=0;attackTimer=0;
+ player.position.set(0,0,3);player.rotation.set(0,0,0);playAnimation(player,'Idle',.1);
+ bots.forEach((b,i)=>{b.hp=2;b.alive=true;b.cooldown=.8;b.respawn=0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;playAnimation(b.mesh,'Idle',.1);});
+ healCooldown=0;hud();restartButton.style.display='none';say('НОВЫЙ БОЙ! УДАЧИ!',1600);
 }
-
 restartButton.addEventListener('click',restart);
 
 const clock=new THREE.Clock();
-
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
+ for(const mixer of mixers)mixer.update(dt);
+ healStation.rotation.y+=dt*.45;
+ healRing.rotation.z+=dt*.8;
+ crossV.position.y=1.15+Math.sin(performance.now()*.002)*.08;
+ crossH.position.y=crossV.position.y+.07;
+ healCooldown=Math.max(0,healCooldown-dt);
 
  if(!gameOver){
   attackCooldown=Math.max(0,attackCooldown-dt);
   attackTimer=Math.max(0,attackTimer-dt);
-
   const moving=Math.hypot(moveX,moveY)>.08;
-
   if(moving){
-   player.position.x+=moveX*5*dt;
-   player.position.z+=moveY*5*dt;
+   const speed=5;
+   player.position.x+=moveX*speed*dt;player.position.z+=moveY*speed*dt;
+   player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
+   player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
    player.rotation.y=Math.atan2(moveX,moveY);
-   walkTime+=dt*9;
+   if(attackTimer<=0 && playerState!=='Run'){playAnimation(player,'Run',.18);playerState='Run';}
+  }else if(attackTimer<=0 && playerState!=='Idle'){playAnimation(player,'Idle',.2);playerState='Idle';}
+
+  // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
+  if(healCooldown<=0 && health<100 && Math.hypot(player.position.x+6,player.position.z)<1.45){
+   health=Math.min(100,health+40);healCooldown=12;hud();say('ЗДОРОВЬЕ ВОССТАНОВЛЕНО! +40 ❤️',1500);
+  }
+  if(healCooldown>0 && health<100 && Math.hypot(player.position.x+6,player.position.z)<1.45){
+   // Не даём площадке лечить повторно до окончания перезарядки.
   }
 
-  const p=player.userData;
-  const swing=moving?Math.sin(walkTime):0;
-
-  p.legs[0].hip.rotation.x=swing*.62;
-  p.legs[1].hip.rotation.x=-swing*.62;
-  p.legs[0].knee.rotation.x=Math.max(0,-swing)*.45;
-  p.legs[1].knee.rotation.x=Math.max(0,swing)*.45;
-  p.arms[0].arm.rotation.x=-swing*.35;
-  p.arms[1].arm.rotation.x=swing*.35;
-  p.torso.rotation.z=moving?Math.sin(walkTime*2)*.025:0;
-  p.head.rotation.x=moving?Math.sin(walkTime)*.025:0;
-
-  p.sword.rotation.z=attackTimer>0
-   ?-.18-Math.sin((1-attackTimer/.34)*Math.PI)*1.2
-   :- .18;
-
   for(const b of bots){
-   if(!b.alive)continue;
-
-   b.cooldown-=dt;
-
-   const dx=player.position.x-b.mesh.position.x;
-   const dz=player.position.z-b.mesh.position.z;
-   const d=Math.hypot(dx,dz);
-
-   if(d>1.65){
-    b.mesh.position.x+=dx/d*1.25*dt;
-    b.mesh.position.z+=dz/d*1.25*dt;
-    b.mesh.rotation.y=Math.atan2(dx,dz);
-
-    const q=b.mesh.userData;
-    q.phase+=dt*7;
-    q.legs[0].hip.rotation.x=Math.sin(q.phase)*.4;
-    q.legs[1].hip.rotation.x=-Math.sin(q.phase)*.4;
+   if(!b.alive){
+    b.respawn-=dt;
+    if(b.respawn<=0){
+     b.alive=true;b.hp=2;b.cooldown=1.0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;
+     playAnimation(b.mesh,'Idle',.1);say('ПРОТИВНИК ВЕРНУЛСЯ В БОЙ!',900);
+    }
+    continue;
    }
-   else if(b.cooldown<=0){
-    b.cooldown=1.2;
-    health=Math.max(0,health-8);
-    hud();
-    say('ТЕБЯ АТАКУЮТ!',650);
+   b.cooldown-=dt;
+   const dx=player.position.x-b.mesh.position.x,dz=player.position.z-b.mesh.position.z,d=Math.hypot(dx,dz);
+   if(d>1.7){
+    b.mesh.position.x+=dx/d*1.25*dt;b.mesh.position.z+=dz/d*1.25*dt;
+    b.mesh.rotation.y=Math.atan2(dx,dz);
+    if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Running_A)playAnimation(b.mesh,'Run',.2);
+   }else if(b.cooldown<=0){
+    b.cooldown=1.2;health=Math.max(0,health-8);hud();say('ТЕБЯ АТАКУЮТ!',650);
     if(health<=0)endGame();
+   }else{
+    // Вблизи враг стоит в боевой стойке.
+    if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Idle)playAnimation(b.mesh,'Idle',.2);
    }
   }
  }
-
  camera.position.x+=(player.position.x-camera.position.x)*Math.min(1,dt*2.2);
  camera.position.z+=(player.position.z+14-camera.position.z)*Math.min(1,dt*2.2);
- camera.position.y=13;
- camera.lookAt(player.position.x,.9,player.position.z);
-
+ camera.position.y=13;camera.lookAt(player.position.x,.9,player.position.z);
  renderer.render(scene,camera);
 }
 
 addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
 });
-
-hud();
-say('АРЕНА ГОТОВА! ПОБЕДИ ЧЕТЫРЁХ БОТОВ.',2200);
-animate();
-
+hud();say('АРЕНА ГОТОВА! ПОБЕДИ И ВЕРНИСЬ ЗА ЛЕЧЕНИЕМ.',2300);animate();
 </script>
 </body>
 </html>
