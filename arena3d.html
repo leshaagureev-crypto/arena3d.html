@@ -181,7 +181,7 @@ let damageLevel=Number(localStorage.getItem('damageLevel')||0);
 let healthLevel=Number(localStorage.getItem('healthLevel')||0);
 let speedLevel=Number(localStorage.getItem('speedLevel')||0);
 
-let damage=1+damageLevel;
+let damage=1+damageLevel+swordLevel*2;
 let maxHealth=100+healthLevel*25;
 let moveSpeed=5+speedLevel*.6;
 
