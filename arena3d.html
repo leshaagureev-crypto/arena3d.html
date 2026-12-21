@@ -836,31 +836,32 @@ function getChestPosition(actor){
  return worldPosition;
 }
 
- function swordSparks(position){
+function swordSparks(position){
  const sparks=new THREE.Group();
 
- const material=new THREE.MeshBasicMaterial({
-  color:0xffc247,
-  transparent:true,
-  opacity:1
- });
+ for(let i=0;i<20;i++){
+  const material=new THREE.MeshBasicMaterial({
+   color:i%3===0?0xffffff:0xffa51f,
+   transparent:true,
+   opacity:1,
+   depthWrite:false
+  });
 
- for(let i=0;i<12;i++){
   const spark=new THREE.Mesh(
-   new THREE.SphereGeometry(.045,6,6),
-   material.clone()
+   new THREE.SphereGeometry(.065,7,7),
+   material
   );
 
   spark.position.set(
-   (Math.random()-.5)*.25,
-   (Math.random()-.5)*.25,
-   (Math.random()-.5)*.25
+   (Math.random()-.5)*.2,
+   (Math.random()-.5)*.2,
+   (Math.random()-.5)*.2
   );
 
   spark.userData.velocity=new THREE.Vector3(
-   (Math.random()-.5)*.16,
-   Math.random()*.15,
-   (Math.random()-.5)*.16
+   (Math.random()-.5)*.3,
+   Math.random()*.25+.04,
+   (Math.random()-.5)*.3
   );
 
   sparks.add(spark);
@@ -872,13 +873,13 @@ function getChestPosition(actor){
  let life=0;
 
  function animateSparks(){
-  life+=.04;
+  life+=.035;
 
   sparks.children.forEach(s=>{
    s.position.add(s.userData.velocity);
-   s.userData.velocity.y-=.003;
+   s.userData.velocity.y-=.004;
    s.material.opacity=Math.max(0,1-life);
-   s.scale.multiplyScalar(.96);
+   s.scale.multiplyScalar(.985);
   });
 
   if(life<1){
