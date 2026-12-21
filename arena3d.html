@@ -1052,7 +1052,11 @@ if(d>1.7){
  );
 
  if(isBlocking){
- shieldFlash(player);
+ setTimeout(()=>{
+ if(isBlocking){
+  shieldFlash(player);
+ }
+},350);
 
   incomingDamage=Math.max(
    1,
