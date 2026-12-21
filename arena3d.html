@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Битва героев 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101b27;font-family:Arial;color:white;touch-action:none}
+#game{width:100vw;height:100dvh;display:block}
+#hud{position:absolute;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;pointer-events:none}
+.panel{background:#14263bdc;border:1px solid #ffffff44;border-radius:12px;padding:10px 14px;font-weight:bold}
+#controls{position:absolute;bottom:25px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end}
+#stick{width:125px;height:125px;border-radius:50%;background:#ffffff30;border:3px solid #ffffff80;position:relative;touch-action:none}
+#knob{position:absolute;width:52px;height:52px;border-radius:50%;background:#dcecff;left:34px;top:34px}
+#attack{width:95px;height:95px;border-radius:50%;border:4px solid #fff;background:#e94c35;color:white;font-size:17px;font-weight:bold;touch-action:none}
+#message{position:absolute;top:45%;width:100%;text-align:center;font-size:20px;font-weight:bold;text-shadow:0 2px 5px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="panel">⚔️ БИТВА ГЕРОЕВ</div>
+ <div class="panel" id="health">❤️ 100</div>
+ <div class="panel" id="score">🏆 0</div>
+</div>
+<div id="message">Загрузка арены...</div>
+<div id="controls">
+ <div id="stick"><div id="knob"></div></div>
+ <button id="attack">АТАКА</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+const msg=document.getElementById('message');
+if(!window.THREE){msg.textContent='Не удалось загрузить 3D. Проверь интернет.';return;}
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87bce8);
+scene.fog=new THREE.Fog(0x87bce8,25,65);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);
+camera.position.set(0,12,16);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.insertBefore(renderer.domElement,document.getElementById('hud'));
+renderer.domElement.id='game';
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x52613e,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(-8,15,8);sun.castShadow=true;scene.add(sun);
+
+const ground=new THREE.Mesh(new THREE.CylinderGeometry(13,13,.7,64),new THREE.MeshStandardMaterial({color:0x60884b,roughness:1}));
+ground.position.y=-.4;ground.receiveShadow=true;scene.add(ground);
+const edge=new THREE.Mesh(new THREE.TorusGeometry(13,.3,12,80),new THREE.MeshStandardMaterial({color:0xc2a36a}));
+edge.rotation.x=Math.PI/2;edge.position.y=-.02;scene.add(edge);
+
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+function box(parent,x,y,z,sx,sy,sz,color){
+const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));
+m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function character(color){
+const g=new THREE.Group();
+const body= new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,5,10),mat(color));
+body.position.y=1.05;body.castShadow=true;g.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),mat(0xf0c49a));
+head.position.y=1.95;head.castShadow=true;g.add(head);
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(.43,16,10,0,Math.PI*2,0,Math.PI/2),mat(0x596a7d));
+helmet.position.y=2.08;g.add(helmet);
+box(g,.48,1.1,0,.25,.8,.25,0x596a7d);
+box(g,.65,1.35,0,.12,.9,.12,0xc6d4df);
+return g;
+}
+const player=character(0x2674df);scene.add(player);player.position.set(0,0,3);
+const enemies=[];
+for(let i=0;i<4;i++){
+const e=character([0xc94b38,0x9b50bd,0xd18c2d,0x3c9b73][i]);
+e.position.set(Math.cos(i*Math.PI/2)*7,0,Math.sin(i*Math.PI/2)*7);
+scene.add(e);enemies.push({mesh:e,hp:3,alive:true,phase:i});
+}
+for(let i=0;i<9;i++){
+const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.6),mat(0x777e7b));
+const a=Math.random()*Math.PI*2,r=5+Math.random()*6;
+rock.position.set(Math.cos(a)*r,.3,Math.sin(a)*r);
+rock.castShadow=true;scene.add(rock);
+}
+let health=100,score=0,attackTime=0;
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+let dx=0,dz=0,stickId=null;
+function moveStick(x,y){
+const rect=stick.getBoundingClientRect();
+let a=x-(rect.left+rect.width/2),b=y-(rect.top+rect.height/2);
+const len=Math.hypot(a,b),max=39;
+if(len>max){a=a/len*max;b=b/len*max;}
+dx=a/max;dz=b/max;
+knob.style.transform=`translate(${a}px,${b}px)`;
+}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e.clientX,e.clientY)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e.clientX,e.clientY)});
+function resetStick(){stickId=null;dx=0;dz=0;knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+const attack=document.getElementById('attack');
+attack.addEventListener('pointerdown',e=>{e.preventDefault();attackTime=.35;});
+function updateHUD(){
+document.getElementById('health').textContent='❤️ '+health;
+document.getElementById('score').textContent='🏆 '+score;
+}
+const clock=new THREE.Clock();
+function animate(){
+requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.04);
+if(health>0){
+player.position.x+=dx*dt*5;
+player.position.z+=dz*dt*5;
+player.position.x=THREE.MathUtils.clamp(player.position.x,-11,11);
+player.position.z=THREE.MathUtils.clamp(player.position.z,-11,11);
+if(Math.abs(dx)+Math.abs(dz)>.1)player.rotation.y=Math.atan2(dx,dz);
+for(const e of enemies){
+if(!e.alive)continue;
+const v=new THREE.Vector3().subVectors(player.position,e.mesh.position);
+const dist=v.length();
+if(dist>1.55){v.normalize();e.mesh.position.addScaledVector(v,dt*1.1);e.mesh.rotation.y=Math.atan2(v.x,v.z);}
+else if(Math.random()<dt*.5){health=Math.max(0,health-2);updateHUD();}
+if(attackTime>0&&dist<2.5){
+e.hp-=.12;
+if(e.hp<=0){e.alive=false;scene.remove(e.mesh);score++;updateHUD();}
+}
+}
+if(health<=0)msg.textContent='ИГРА ОКОНЧЕНА — обнови страницу';
+}
+attackTime=Math.max(0,attackTime-dt);
+camera.position.x=player.position.x;
+camera.position.z=player.position.z+13;
+camera.position.y=12;
+camera.lookAt(player.position.x,0,player.position.z);
+renderer.render(scene,camera);
+}
+msg.textContent='Уничтожай противников!';
+setTimeout(()=>msg.style.display='none',2500);
+animate();
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+})();
+</script>
+</body>
+</html>
