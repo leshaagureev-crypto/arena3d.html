@@ -769,7 +769,7 @@ function attack(){
   if(d<2.9 && forward.dot(dir)>.05){
    hit=true;
    b.hp-=damage;
-
+hitFlash(b.mesh);
    if(navigator.vibrate)navigator.vibrate(45);
 
    b.mesh.position.add(dir.multiplyScalar(.55));
