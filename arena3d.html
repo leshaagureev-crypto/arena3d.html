@@ -954,7 +954,8 @@ playRandomDeath(b.mesh,.12);
 const dustDelay=b.mesh.userData.dustDelay||550;
 
 setTimeout(()=>{
- dustBurst(b.mesh.position.clone());
+ b.mesh.updateMatrixWorld(true);
+ dustBurst(getChestPosition(b.mesh));
 },dustDelay);
     score++;
     coins+=10;
