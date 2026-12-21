@@ -827,26 +827,26 @@ actor.userData.dustDelay=dustDelay;
  const material=new THREE.MeshBasicMaterial({
   color:0xb49a78,
   transparent:true,
-  opacity:.45,
+  opacity:.5,
   depthWrite:false
  });
 
- for(let i=0;i<5;i++){
+ for(let i=0;i<9;i++){
   const particle=new THREE.Mesh(
-   new THREE.SphereGeometry(.22,7,7),
-   material
+   new THREE.SphereGeometry(.2,7,7),
+   material.clone()
   );
 
   particle.position.set(
-   (Math.random()-.5)*.8,
-   Math.random()*.2,
-   (Math.random()-.5)*.8
+   (Math.random()-.5)*.7,
+   (Math.random()-.5)*.5,
+   (Math.random()-.5)*.7
   );
 
   dust.add(particle);
  }
 
- dust.position.set(position.x,.12,position.z);
+ dust.position.set(position.x,.65,position.z);
  scene.add(dust);
 
  let life=0;
@@ -854,15 +854,22 @@ actor.userData.dustDelay=dustDelay;
  function animateDust(){
   life+=.035;
 
-  dust.scale.setScalar(1+life*2);
-  material.opacity=Math.max(0,.45-life*.65);
+  dust.children.forEach(p=>{
+   p.position.y+=.012;
+   p.scale.multiplyScalar(1.015);
+   p.material.opacity=Math.max(0,.5-life*.7);
+  });
+
+  dust.scale.setScalar(1+life*1.5);
 
   if(life<.7){
    requestAnimationFrame(animateDust);
   }else{
    scene.remove(dust);
-   material.dispose();
-   dust.children.forEach(p=>p.geometry.dispose());
+   dust.children.forEach(p=>{
+    p.geometry.dispose();
+    p.material.dispose();
+   });
   }
  }
 
