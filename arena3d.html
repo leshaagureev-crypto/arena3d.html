@@ -507,6 +507,56 @@ function playAnimation(actor,kind,fade=.18){
  data.currentAction=next;
 }
 
+ // ===== УПРАВЛЕНИЕ СЛОЯМИ АНИМАЦИИ =====
+
+function playLayerAnimation(actor,key,layer,loop=true,fade=.15){
+ const data=actor.userData;
+ if(!data || !data.layerActions)return;
+
+ const actions=data.layerActions;
+ const next=actions[key];
+
+ if(!next)return;
+
+ const currentKey=layer==='upper'
+  ?data.upperLayerKey
+  :data.lowerLayerKey;
+
+ const current=actions[currentKey];
+
+ if(current===next && next.isRunning())return;
+
+ if(current && current!==next){
+  current.fadeOut(fade);
+ }
+
+ next.reset();
+ next.enabled=true;
+
+ next.setLoop(
+  loop?THREE.LoopRepeat:THREE.LoopOnce,
+  loop?Infinity:1
+ );
+
+ next.clampWhenFinished=!loop;
+ next.fadeIn(fade).play();
+
+ if(layer==='upper'){
+  data.upperLayerKey=key;
+ }else{
+  data.lowerLayerKey=key;
+ }
+}
+
+function startLayerMode(actor){
+ const data=actor.userData;
+ if(!data)return;
+
+ if(data.currentAction){
+  data.currentAction.fadeOut(.12);
+  data.currentAction=null;
+ }
+}
 
 const player=createFighter(0x2674df,0xf6c64e,true);
 player.position.set(0,0,3);scene.add(player);
