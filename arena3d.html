@@ -904,7 +904,15 @@ if(moving){
 
   
 // ===== БЕГ И ЗАЩИТА ЩИТОМ =====
-
+if(attackTimer>0 && !isBlocking && playerState==='Attack'){
+ playLayerAnimation(
+  player,
+  moving?'runLower':'idleLower',
+  'lower',
+  true,
+  .12
+ );
+}
 if(isBlocking && attackTimer<=0){
 
  if(playerState!=='BlockRun' && playerState!=='Block'){
