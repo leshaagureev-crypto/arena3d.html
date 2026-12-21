@@ -530,6 +530,9 @@ loader.load(MODEL_URL,gltf=>{
  const oldPlayer=player.children[0];
  player.remove(oldPlayer);
  const realPlayer=prepareModel(modelTemplate);
+ realPlayer.traverse(o=>{
+ if(o.isBone)console.log('КОСТЬ:',o.name);
+});
  player.add(realPlayer);
  const playerMixer=new THREE.AnimationMixer(realPlayer);
  player.userData.model=realPlayer;player.userData.mixer=playerMixer;mixers.push(playerMixer);
