@@ -786,6 +786,37 @@ function playShieldSound(){
  osc.stop(ctx.currentTime+.2);
 }
 
+ function playRandomDeath(actor,fade=.12){
+ const data=actor.userData;
+ if(!data || !data.actions)return;
+
+ const deaths=['Death_A','Death_B'].filter(
+  name=>data.actions[name]
+ );
+
+ if(!deaths.length)return;
+
+ const chosen=deaths[
+  Math.floor(Math.random()*deaths.length)
+ ];
+
+ const next=data.actions[chosen];
+
+ if(data.currentAction){
+  data.currentAction.fadeOut(fade);
+ }
+
+ next.reset();
+ next.enabled=true;
+ next.setLoop(THREE.LoopOnce,1);
+ next.clampWhenFinished=true;
+ next.fadeIn(fade).play();
+
+ data.currentAction=next;
+
+ console.log('Смерть бота:',chosen);
+}
+ 
 function attack(){
  if(gameOver||attackCooldown>0)return;
 
