@@ -951,6 +951,7 @@ function swordSparks(position){
  animateDust();
 }
  
+
 function attack(){
  if(gameOver||attackCooldown>0)return;
 
@@ -960,10 +961,8 @@ function attack(){
 
  const movingNow=Math.hypot(moveX,moveY)>.12;
 
- // Убираем полнотелую анимацию
  startLayerMode(player);
 
- // Ноги продолжают движение
  playLayerAnimation(
   player,
   movingNow?'runLower':'idleLower',
@@ -972,71 +971,83 @@ function attack(){
   .08
  );
 
- // Меч атакует верхней частью тела
  playLayerAnimation(player,'attackUpper','upper',false,.06);
 
- const forward=new THREE.Vector3(
-  Math.sin(player.rotation.y),
-  0,
-  Math.cos(player.rotation.y)
- );
+ const attackRotation=player.rotation.y;
 
- let hit=false;
+ setTimeout(()=>{
+  if(gameOver)return;
 
- for(const b of bots){
-  if(!b.alive)continue;
+  const forward=new THREE.Vector3(
+   Math.sin(attackRotation),
+   0,
+   Math.cos(attackRotation)
+  );
 
-  const delta=b.mesh.position.clone().sub(player.position);
-  const d=delta.length();
-  const dir=delta.clone().normalize();
+  let hit=false;
 
-  if(d<2.9 && forward.dot(dir)>.05){
-   hit=true;
-   b.hp-=damage;
-hitFlash(b.mesh);
-   swordSparks(getChestPosition(b.mesh));
-   if(navigator.vibrate)navigator.vibrate(45);
+  for(const b of bots){
+   if(!b.alive)continue;
 
-   b.mesh.position.add(dir.multiplyScalar(.55));
+   const delta=b.mesh.position.clone().sub(player.position);
+   const d=delta.length();
+   const dir=delta.clone().normalize();
 
-   if(b.hp<=0){
-    if(navigator.vibrate)navigator.vibrate([70,35,110]);
+   if(d<2.9 && forward.dot(dir)>.05){
+    hit=true;
+    b.hp-=damage;
 
-   b.alive=false;
-    const deathPush=new THREE.Vector3(
- Math.sin(b.mesh.rotation.y),
- 0,
- Math.cos(b.mesh.rotation.y)
-);
+    hitFlash(b.mesh);
+    swordSparks(getChestPosition(b.mesh));
 
-b.mesh.position.add(deathPush.multiplyScalar(.15+Math.random()*.35));
-b.respawn=7;
+    if(navigator.vibrate)navigator.vibrate(45);
 
-playRandomDeath(b.mesh,.12);
+    b.mesh.position.add(dir.multiplyScalar(.55));
 
-const dustDelay=b.mesh.userData.dustDelay||550;
+    if(b.hp<=0){
+     if(navigator.vibrate)navigator.vibrate([70,35,110]);
 
-setTimeout(()=>{
- b.mesh.updateMatrixWorld(true);
- dustBurst(getChestPosition(b.mesh));
-},dustDelay);
-    score++;
-    coins+=10;
+     b.alive=false;
 
-    localStorage.setItem('heroCoins',String(coins));
-    coinsText.textContent='🪙 '+coins;
+     const deathPush=new THREE.Vector3(
+      Math.sin(b.mesh.rotation.y),
+      0,
+      Math.cos(b.mesh.rotation.y)
+     );
 
-    hud();
-    say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
-   }else{
-    playAnimation(b.mesh,'Hit',.08);
+     b.mesh.position.add(
+      deathPush.multiplyScalar(.15+Math.random()*.35)
+     );
+
+     b.respawn=7;
+
+     playRandomDeath(b.mesh,.12);
+
+     const dustDelay=b.mesh.userData.dustDelay||550;
+
+     setTimeout(()=>{
+      b.mesh.updateMatrixWorld(true);
+      dustBurst(getChestPosition(b.mesh));
+     },dustDelay);
+
+     score++;
+     coins+=10;
+
+     localStorage.setItem('heroCoins',String(coins));
+     coinsText.textContent='🪙 '+coins;
+
+     hud();
+     say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
+    }else{
+     playAnimation(b.mesh,'Hit',.08);
+    }
    }
   }
- }
 
- if(!hit){
-  say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
- }
+  if(!hit){
+   say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
+  }
+ },450);
 }
 
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
