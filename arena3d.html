@@ -57,7 +57,7 @@ canvas{display:block}
 </script>
 <script type="module">
   import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTF } from 'three/addons/s/GLTF.js';
 (() => {
   const root = document.getElementById('game');
   const message = document.getElementById('message');
@@ -260,7 +260,7 @@ loader.load(
   './stylized-knight-character.glb',
   (gltf) => {
     const model = gltf.scene;
-    khightModel = model;
+    knightModel = model;
    const hasSkeleton = model.getObjectByProperty('type', 'SkinnedMesh') !== undefined;
 message.style.display = 'block';
 message.style.display = 'block';
@@ -281,6 +281,7 @@ model.position.y -= bounds.min.y;
       }
     });
 
+message.textContent = 'Настоящий рыцарь загружен!';
 message.style.display = 'block';
   },
   undefined,
