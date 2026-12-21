@@ -333,18 +333,39 @@ say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
  if(!hit)say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
 }
   
-  renderer.domElement.addEventListener('contextmenu',e=>{
+  window.addEventListener('contextmenu',e=>{
  e.preventDefault();
 });
 
-renderer.domElement.addEventListener('pointerdown',e=>{
+window.addEventListener('pointerdown',e=>{
  if(e.button===2){
   e.preventDefault();
   attack();
  }
-});
+},true);
   
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
+  const keyboard={w:false,a:false,s:false,d:false};
+
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(k in keyboard){
+  keyboard[k]=true;
+  e.preventDefault();
+ }
+});
+
+window.addEventListener('keyup',e=>{
+ const k=e.key.toLowerCase();
+ if(k in keyboard){
+  keyboard[k]=false;
+  e.preventDefault();
+ }
+});
+
+window.addEventListener('blur',()=>{
+ for(const k in keyboard) keyboard[k]=false;
+});
 
 function setStick(x,y){
  const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
