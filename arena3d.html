@@ -440,7 +440,7 @@ loader.load(MODEL_URL,gltf=>{
  say('МОДЕЛЬ НЕ ЗАГРУЗИЛАСЬ — ПРОВЕРЬ ССЫЛКУ GLB',3500);
 });
 
-let health=100,score=0,coins=Number(localStorage.getItem('heroCoins')||0),gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
+let health=maxHealth,score=0,coins=Number(localStorage.getItem('heroCoins')||0),gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
 let playerState='Idle',playerAttackAction=null;
 coinsText.textContent='🪙 '+coins;
 
