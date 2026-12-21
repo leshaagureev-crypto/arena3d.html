@@ -804,6 +804,7 @@ function playShieldSound(){
   const dustDelay=chosen==='Death_A'?650:2100;
 
 actor.userData.dustDelay=dustDelay;
+  console.log('Анимация смерти:',chosen,'Задержка пыли:',dustDelay);
 
  if(data.currentAction){
   data.currentAction.fadeOut(fade);
