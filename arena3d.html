@@ -1042,8 +1042,9 @@ function attack(){
     b.hp-=damage;
 
     hitFlash(b.mesh);
-    swordSparks(getChestPosition(b.mesh));
-
+swordSparks(getChestPosition(b.mesh));
+playSwordClang();
+    
     if(navigator.vibrate)navigator.vibrate(45);
 
     b.mesh.position.add(dir.multiplyScalar(.55));
