@@ -981,37 +981,64 @@ playLayerAnimation(player,'block','upper',false,.15);
     }
     continue;
    }
-   b.cooldown-=dt;
-   const dx=player.position.x-b.mesh.position.x,dz=player.position.z-b.mesh.position.z,d=Math.hypot(dx,dz);
-   if(d>1.7){
-    b.mesh.position.x+=dx/d*1.25*dt;b.mesh.position.z+=dz/d*1.25*dt;
-    b.mesh.rotation.y=Math.atan2(dx,dz);
-    if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Running_A)playAnimation(b.mesh,'Run',.2);
-   }else if(b.cooldown<=0){
-    b.cooldown=1.2;
+  
+b.cooldown-=dt;
 
-let incomingDamage=Math.max(1,Math.round(8*(1-armorReduction)));
+const dx=player.position.x-b.mesh.position.x;
+const dz=player.position.z-b.mesh.position.z;
+const d=Math.hypot(dx,dz);
 
-if(isBlocking){
- incomingDamage=Math.max(1,Math.round(incomingDamage*0.25));
- say('🛡️ БЛОК ЩИТОМ!',650);
-}else{
- say('ТЕБЯ АТАКУЮТ!',650);
-}
+if(d>1.7){
 
-health=Math.max(0,health-incomingDamage);
-hud();
-    if(health<=0)endGame();
-   }else{
-    // Вблизи враг стоит в боевой стойке.
-    if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Idle)playAnimation(b.mesh,'Idle',.2);
-   }
-  }
+ b.mesh.position.x+=dx/d*1.25*dt;
+ b.mesh.position.z+=dz/d*1.25*dt;
+
+ b.mesh.rotation.y=Math.atan2(dx,dz);
+
+ if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Running_A){
+  playAnimation(b.mesh,'Run',.2);
  }
- camera.position.x+=(player.position.x-camera.position.x)*Math.min(1,dt*2.2);
- camera.position.z+=(player.position.z+14-camera.position.z)*Math.min(1,dt*2.2);
- camera.position.y=13;camera.lookAt(player.position.x,.9,player.position.z);
- renderer.render(scene,camera);
+
+}else if(b.cooldown<=0){
+
+ b.cooldown=1.2;
+
+ // Бот замахивается мечом
+ playAnimation(b.mesh,'Attack',.08);
+
+ let incomingDamage=Math.max(
+  1,
+  Math.round(8*(1-armorReduction))
+ );
+
+ if(isBlocking){
+
+  incomingDamage=Math.max(
+   1,
+   Math.round(incomingDamage*0.25)
+  );
+
+  say('🛡️ БЛОК ЩИТОМ!',650);
+
+ }else{
+
+  say('ТЕБЯ АТАКУЮТ!',650);
+
+ }
+
+ health=Math.max(0,health-incomingDamage);
+ hud();
+
+ if(health<=0)endGame();
+
+}else{
+
+ // Не прерываем анимацию удара раньше времени
+ const action=b.mesh.userData.currentAction;
+
+ if(!action || !action.isRunning()){
+  playAnimation(b.mesh,'Idle',.2);
+ }
 }
 
 addEventListener('resize',()=>{
