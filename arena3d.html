@@ -323,7 +323,7 @@ attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
 // Правая кнопка мыши — удар; отключаем системное контекстное меню.
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('mousedown',e=>{
- if(e.button===2){e.preventDefault();attack();}
+if(e.button===0){attack();}
 });
 
 function setStick(x,y){
