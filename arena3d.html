@@ -1040,7 +1040,16 @@ if(d>1.7){
   playAnimation(b.mesh,'Idle',.2);
  }
 }
+} // Закрываем цикл ботов
 
+camera.position.x+=(player.position.x-camera.position.x)*Math.min(1,dt*2.2);
+camera.position.z+=(player.position.z+14-camera.position.z)*Math.min(1,dt*2.2);
+camera.position.y=13;
+camera.lookAt(player.position.x,.9,player.position.z);
+
+renderer.render(scene,camera);
+
+} // Закрываем функцию animate
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
