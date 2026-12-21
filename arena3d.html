@@ -566,7 +566,8 @@ for(const [key,clip] of Object.entries(layerClips)){
  }
 }
 
- console.log('СЛОИ АНИМАЦИИ:',Object.keys(player.userData.layerActions));
+console.log('СЛОИ АНИМАЦИИ:',player.userData.layerActions);
+console.log('КОЛИЧЕСТВО СЛОЁВ:',Object.keys(player.userData.layerActions).length);
  
  playAnimation(player,'Idle',.01);
 
