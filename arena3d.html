@@ -295,7 +295,8 @@ function attack(){
    b.hp--;hit=true;
 if(navigator.vibrate) navigator.vibrate(45);
    b.mesh.position.add(dir.multiplyScalar(.55));
-   if(b.hp<=0){
+  if(b.hp<=0){
+    if(navigator.vibrate) navigator.vibrate([70,35,110]);
     b.alive=false;b.mesh.visible=false;b.respawn=7;
     score++;
 coins+=10;
