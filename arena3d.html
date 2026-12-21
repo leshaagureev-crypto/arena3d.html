@@ -411,27 +411,6 @@ function createFighter(color,accent,isPlayer=false){
  return holder;
 }
 
- const handleMat=new THREE.MeshStandardMaterial({
-  color:0x49301d,
-  roughness:.8
- });
-
- // Стальное лезвие.
- const blade=new THREE.Mesh(
-  new THREE.BoxGeometry(.075,.85,.045),
-  bladeMat
- );
- blade.position.y=.48;
- sword.add(blade);
-
- // Золотая гарда.
- const guard=new THREE.Mesh(
-  new THREE.BoxGeometry(.3,.065,.09),
-  goldMat
- );
- guard.position.y=.035;
- sword.add(guard);
-
 function playAnimation(actor,kind,fade=.18){
  const data=actor.userData;
  if(!data || !data.actions)return;
