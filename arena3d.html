@@ -332,6 +332,18 @@ say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
  }
  if(!hit)say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
 }
+  
+  renderer.domElement.addEventListener('contextmenu',e=>{
+ e.preventDefault();
+});
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.button===2){
+  e.preventDefault();
+  attack();
+ }
+});
+  
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
 
 function setStick(x,y){
