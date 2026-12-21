@@ -724,14 +724,18 @@ if(moving){
    player.rotation.y=Math.atan2(inputX,inputY);
   }
 
-  if(isBlocking && attackTimer<=0){
-   const startAction=player.userData.actions['Block_Attack'];
-
-   if(startAction && startAction.isRunning()){
-    playerState='BlockStart';
-   }else if(playerState!=='Block'){
-    playAnimation(player,'Block',.15);
-    playerState='Block';
+  
+if(isBlocking && attackTimer<=0){
+   if(moving){
+    if(playerState!=='BlockRun'){
+     playAnimation(player,'Run',.15);
+     playerState='BlockRun';
+    }
+   }else{
+    if(playerState!=='Block'){
+     playAnimation(player,'Block',.15);
+     playerState='Block';
+    }
    }
   }else if(attackTimer<=0){
    if(moving && playerState!=='Run'){
@@ -742,6 +746,7 @@ if(moving){
     playerState='Idle';
    }
   }
+
 
 
   // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
