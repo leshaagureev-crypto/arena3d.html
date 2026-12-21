@@ -283,7 +283,7 @@ message.style.display = 'block';
       }
     });
 
-message.textContent = 'Настоящий рыцарь загружен!';
+message.textContent = 'РЫЦАРЬ ЗАГРУЖЕН! Нижняя точка: ' + new THREE.Box3().setFromObject(model).min.y.toFixed(2);
 message.style.display = 'block';
   },
   undefined,
