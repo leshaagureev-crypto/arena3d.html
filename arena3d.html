@@ -507,27 +507,6 @@ const LOWER_BONES=[
  'control-toe-rollr','control-heel-rollr','control-foot-rollr'
 ];
 
-function makeFilteredClip(sourceClip,name,bones){
- if(!sourceClip)return null;
-
- const tracks=sourceClip.tracks
-  .filter(track=>{
-   const bone=track.name.split('.')[0].split(':').pop();
-   return bones.includes(bone);
-  })
-  .map(track=>track.clone());
-
- if(!tracks.length){
-  console.warn('Нет треков для анимации:',name);
-  return null;
- }
-
- return new THREE.AnimationClip(
-  name,
-  sourceClip.duration,
-  tracks
- );
-}
  next.reset();
  next.enabled=true;
 
