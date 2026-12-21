@@ -411,16 +411,6 @@ function createFighter(color,accent,isPlayer=false){
  return holder;
 }
 
- if(swordLevel<=0)return;
-
- const sword=new THREE.Group();
-
- const bladeMat=new THREE.MeshStandardMaterial({
-  color:0xdce8f2,
-  metalness:.95,
-  roughness:.18
- });
-
  const goldMat=new THREE.MeshStandardMaterial({
   color:0xe6ad35,
   metalness:.8,
