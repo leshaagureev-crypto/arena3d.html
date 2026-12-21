@@ -411,12 +411,6 @@ function createFighter(color,accent,isPlayer=false){
  return holder;
 }
 
- const goldMat=new THREE.MeshStandardMaterial({
-  color:0xe6ad35,
-  metalness:.8,
-  roughness:.25
- });
-
  const handleMat=new THREE.MeshStandardMaterial({
   color:0x49301d,
   roughness:.8
@@ -437,22 +431,6 @@ function createFighter(color,accent,isPlayer=false){
  );
  guard.position.y=.035;
  sword.add(guard);
-
- // Рукоять.
- const handle=new THREE.Mesh(
-  new THREE.CylinderGeometry(.045,.045,.27,8),
-  handleMat
- );
- handle.position.y=-.13;
- sword.add(handle);
-
- // Навершие.
- const pommel=new THREE.Mesh(
-  new THREE.SphereGeometry(.065,10,10),
-  goldMat
- );
- pommel.position.y=-.29;
- sword.add(pommel);
 
 function playAnimation(actor,kind,fade=.18){
  const data=actor.userData;
