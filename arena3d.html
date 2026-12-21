@@ -272,6 +272,8 @@ player.updateMatrixWorld(true);
 
 const bounds = new THREE.Box3().setFromObject(model);
 model.position.y -= bounds.min.y;
+    message.textContent = 'Нижняя точка: ' + new THREE.Box3().setFromObject(model).min.y.toFixed(2);
+message.style.display = 'block';
 
 
     model.traverse((object) => {
