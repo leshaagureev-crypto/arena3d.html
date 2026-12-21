@@ -489,7 +489,7 @@ message.style.display = 'block';
         player.rotation.y=Math.atan2(moveX,moveY);
       walkTime += dt * 10;
 if (knightModel) {
-  knightModel.position.y = Math.abs(Math.sin(walkTime)) * 0.12;
+knightModel.position.y = Math.abs(Math.sin(walkTime)) * 0.025;
 }
 
       const radius=Math.hypot(player.position.x,player.position.z);
