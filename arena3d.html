@@ -834,6 +834,66 @@ function getChestPosition(actor){
 
  return worldPosition;
 }
+
+ function swordSparks(position){
+ const sparks=new THREE.Group();
+
+ const material=new THREE.MeshBasicMaterial({
+  color:0xffc247,
+  transparent:true,
+  opacity:1
+ });
+
+ for(let i=0;i<12;i++){
+  const spark=new THREE.Mesh(
+   new THREE.SphereGeometry(.045,6,6),
+   material.clone()
+  );
+
+  spark.position.set(
+   (Math.random()-.5)*.25,
+   (Math.random()-.5)*.25,
+   (Math.random()-.5)*.25
+  );
+
+  spark.userData.velocity=new THREE.Vector3(
+   (Math.random()-.5)*.16,
+   Math.random()*.15,
+   (Math.random()-.5)*.16
+  );
+
+  sparks.add(spark);
+ }
+
+ sparks.position.copy(position);
+ scene.add(sparks);
+
+ let life=0;
+
+ function animateSparks(){
+  life+=.04;
+
+  sparks.children.forEach(s=>{
+   s.position.add(s.userData.velocity);
+   s.userData.velocity.y-=.003;
+   s.material.opacity=Math.max(0,1-life);
+   s.scale.multiplyScalar(.96);
+  });
+
+  if(life<1){
+   requestAnimationFrame(animateSparks);
+  }else{
+   scene.remove(sparks);
+   sparks.children.forEach(s=>{
+    s.geometry.dispose();
+    s.material.dispose();
+   });
+  }
+ }
+
+ animateSparks();
+}
+ 
  function dustBurst(position){
  const dust=new THREE.Group();
 
