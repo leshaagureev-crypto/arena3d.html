@@ -481,26 +481,20 @@ message.style.display = 'block';
         player.userData.sword.rotation.z=-1.05;
       }
 
-      // Движение героя
-      if(Math.hypot(moveX,moveY)>.08){
-        const speed=5.1;
-        player.position.x+=moveX*speed*dt;
-        player.position.z+=moveY*speed*dt;
-        player.rotation.y=Math.atan2(moveX,moveY);
-
-        walkTime += dt * 10;
-        if (knightModel) {
-          knightModel.position.y = Math.abs(Math.sin(walkTime)) * 0.025;
-        }
-      } else {
-        if (knightModel) knightModel.position.y = 0;
-      }
+            // Движение героя
+      if(Math.hypot(moveX,moveY)>.08){
+        const speed=5.1;
+        player.position.x+=moveX*speed*dt;
+        player.position.z+=moveY*speed*dt;
+        player.rotation.y=Math.atan2(moveX,moveY);
+      }
 
       const radius=Math.hypot(player.position.x,player.position.z);
       if(radius>12.2){
         player.position.x*=12.2/radius;
         player.position.z*=12.2/radius;
       }
+
 
       // Поведение ботов
       for(const bot of bots){
