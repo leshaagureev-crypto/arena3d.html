@@ -925,6 +925,10 @@ hitFlash(b.mesh);
 b.mesh.position.add(deathPush.multiplyScalar(.15+Math.random()*.35)
 b.respawn=7;
 
+setTimeout(()=>{
+ dustBurst(b.mesh.position.clone());
+},350);
+
 playRandomDeath(b.mesh,.12);
     score++;
     coins+=10;
