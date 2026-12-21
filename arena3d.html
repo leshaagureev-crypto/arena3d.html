@@ -744,19 +744,19 @@ blockButton.addEventListener('pointerdown',e=>{
 
  isBlocking=true;
 
- playAnimation(player,'BlockStart',.12);
+ // Удерживаем нажатие, даже если палец немного сместился
+ blockButton.setPointerCapture(e.pointerId);
 });
 
-
-blockButton.addEventListener('pointerup',()=>{
+blockButton.addEventListener('pointerup',e=>{
  isBlocking=false;
+
+ if(blockButton.hasPointerCapture(e.pointerId)){
+  blockButton.releasePointerCapture(e.pointerId);
+ }
 });
 
 blockButton.addEventListener('pointercancel',()=>{
- isBlocking=false;
-});
-
-blockButton.addEventListener('pointerleave',()=>{
  isBlocking=false;
 });
 
