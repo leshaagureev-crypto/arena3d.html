@@ -145,7 +145,111 @@ const attackButton=document.getElementById('attack');
 const restartButton=document.getElementById('restart');
 const musicButton=document.getElementById('music');
 const coinsText=document.getElementById('coins');
+const shopButton=document.getElementById('shopButton');
+const shopPanel=document.getElementById('shopPanel');
+const shopCoins=document.getElementById('shopCoins');
 
+const damageLevelText=document.getElementById('damageLevel');
+const healthLevelText=document.getElementById('healthLevel');
+const speedLevelText=document.getElementById('speedLevel');
+
+const buyDamage=document.getElementById('buyDamage');
+const buyHealth=document.getElementById('buyHealth');
+const buySpeed=document.getElementById('buySpeed');
+
+let damageLevel=Number(localStorage.getItem('damageLevel')||0);
+let healthLevel=Number(localStorage.getItem('healthLevel')||0);
+let speedLevel=Number(localStorage.getItem('speedLevel')||0);
+
+let damage=1+damageLevel;
+let maxHealth=100+healthLevel*25;
+let moveSpeed=5+speedLevel*.6;
+
+const upgradeCosts={
+ damage:[30,60,100,150,220],
+ health:[25,50,85,130,190],
+ speed:[35,65,105,160,230]
+};
+
+function upgradeCost(type,level){
+ return upgradeCosts[type][level]||null;
+}
+
+function updateShop(){
+ shopCoins.textContent=coins;
+
+ damageLevelText.textContent='Уровень '+damageLevel;
+ healthLevelText.textContent='Уровень '+healthLevel;
+ speedLevelText.textContent='Уровень '+speedLevel;
+
+ const items=[
+  [buyDamage,'damage',damageLevel],
+  [buyHealth,'health',healthLevel],
+  [buySpeed,'speed',speedLevel]
+ ];
+
+ for(const [button,type,level] of items){
+  const cost=upgradeCost(type,level);
+  button.textContent=cost===null?'МАКС.':cost+' 🪙';
+  button.disabled=cost===null||coins<cost;
+  button.style.opacity=button.disabled?'.45':'1';
+ }
+}
+
+function purchaseUpgrade(type){
+ const level=type==='damage'?damageLevel:
+             type==='health'?healthLevel:speedLevel;
+ const cost=upgradeCost(type,level);
+
+ if(cost===null)return;
+
+ if(coins<cost){
+  say('НЕ ХВАТАЕТ МОНЕТ!',1200);
+  return;
+ }
+
+ coins-=cost;
+
+ if(type==='damage'){
+  damageLevel++;
+  damage=1+damageLevel;
+  localStorage.setItem('damageLevel',damageLevel);
+  say('УРОН МЕЧА УВЕЛИЧЕН! ⚔️');
+ }
+
+ if(type==='health'){
+  healthLevel++;
+  maxHealth=100+healthLevel*25;
+  health=Math.min(maxHealth,health+25);
+  localStorage.setItem('healthLevel',healthLevel);
+  say('МАКСИМАЛЬНОЕ ЗДОРОВЬЕ УВЕЛИЧЕНО! ❤️');
+ }
+
+ if(type==='speed'){
+  speedLevel++;
+  moveSpeed=5+speedLevel*.6;
+  localStorage.setItem('speedLevel',speedLevel);
+  say('СКОРОСТЬ УВЕЛИЧЕНА! 🏃');
+ }
+
+ localStorage.setItem('heroCoins',String(coins));
+ coinsText.textContent='🪙 '+coins;
+ hud();
+ updateShop();
+}
+
+shopButton.addEventListener('click',()=>{
+ updateShop();
+ shopPanel.style.display='block';
+});
+
+document.getElementById('closeShop').addEventListener('click',()=>{
+ shopPanel.style.display='none';
+});
+
+buyDamage.addEventListener('click',()=>purchaseUpgrade('damage'));
+buyHealth.addEventListener('click',()=>purchaseUpgrade('health'));
+buySpeed.addEventListener('click',()=>purchaseUpgrade('speed'));
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8eb8d2);
 scene.fog=new THREE.Fog(0x8eb8d2,27,58);
