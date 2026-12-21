@@ -565,6 +565,9 @@ for(const [key,clip] of Object.entries(layerClips)){
   player.userData.layerActions[key]=playerMixer.clipAction(clip);
  }
 }
+
+ console.log('СЛОИ АНИМАЦИИ:',Object.keys(player.userData.layerActions));
+ 
  playAnimation(player,'Idle',.01);
 
  for(const b of bots){
