@@ -264,15 +264,14 @@ loader.load(
    const hasSkeleton = model.getObjectByProperty('type', 'SkinnedMesh') !== undefined;
 message.style.display = 'block';
 message.style.display = 'block';
-    model.scale.setScalar(1.3);
-   model.position.set(0,0,0);
+model.scale.setScalar(1.3);
+model.position.set(0,0,0);
 player.add(model);
 
 player.updateMatrixWorld(true);
+
 const bounds = new THREE.Box3().setFromObject(model);
-console.log('Высота модели:', bounds.min.y, bounds.max.y);
 model.position.y -= bounds.min.y;
-    console.log('Нижняя точка рыцаря:', new THREE.Box3().setFromObject(model).min.y);
 
 
     model.traverse((object) => {
