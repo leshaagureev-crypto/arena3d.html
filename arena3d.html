@@ -417,7 +417,7 @@ const moving=Math.hypot(inputX,inputY)>.08;
    player.position.x+=inputX*speed*dt;player.position.z+=inputY*speed*dt;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
    player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
-   player.rotation.y=Math.atan2(moveX,moveY);
+   player.rotation.y=Math.atan2(inputX,inputY);
    if(attackTimer<=0 && playerState!=='Run'){playAnimation(player,'Run',.18);playerState='Run';}
   }else if(attackTimer<=0 && playerState!=='Idle'){playAnimation(player,'Idle',.2);playerState='Idle';}
 
