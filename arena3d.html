@@ -675,8 +675,19 @@ function animate(){
     b.mesh.rotation.y=Math.atan2(dx,dz);
     if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Running_A)playAnimation(b.mesh,'Run',.2);
    }else if(b.cooldown<=0){
-    b.cooldown=1.2;const incomingDamage=Math.max(1,Math.round(8*(1-armorReduction)));
-health=Math.max(0,health-incomingDamage);hud();say('ТЕБЯ АТАКУЮТ!',650);
+    b.cooldown=1.2;
+
+let incomingDamage=Math.max(1,Math.round(8*(1-armorReduction)));
+
+if(isBlocking){
+ incomingDamage=Math.max(1,Math.round(incomingDamage*0.25));
+ say('🛡️ БЛОК ЩИТОМ!',650);
+}else{
+ say('ТЕБЯ АТАКУЮТ!',650);
+}
+
+health=Math.max(0,health-incomingDamage);
+hud();
     if(health<=0)endGame();
    }else{
     // Вблизи враг стоит в боевой стойке.
