@@ -850,30 +850,57 @@ if(moving){
   }
 
   
+// ===== БЕГ И ЗАЩИТА ЩИТОМ =====
+
 if(isBlocking && attackTimer<=0){
-   if(moving){
-    if(playerState!=='BlockRun'){
-     playAnimation(player,'Run',.15);
-     playerState='BlockRun';
-    }
-   }else{
-    if(playerState!=='Block'){
-     playAnimation(player,'Block',.15);
-     playerState='Block';
-    }
-   }
-  }else if(attackTimer<=0){
-   if(moving && playerState!=='Run'){
-    playAnimation(player,'Run',.18);
-    playerState='Run';
-   }else if(!moving && playerState!=='Idle'){
-    playAnimation(player,'Idle',.2);
-    playerState='Idle';
-   }
+
+ if(playerState!=='BlockRun' && playerState!=='Block'){
+  startLayerMode(player);
+ }
+
+ // Верх тела держит щит
+ playLayerAnimation(player,'block','upper',true,.15);
+
+ // Ноги бегут или стоят
+ if(moving){
+  playLayerAnimation(player,'runLower','lower',true,.15);
+  playerState='BlockRun';
+ }else{
+  playLayerAnimation(player,'idleLower','lower',true,.15);
+  playerState='Block';
+ }
+
+}else if(attackTimer<=0){
+
+ // Выходим из режима защиты
+ if(playerState==='BlockRun' || playerState==='Block'){
+
+  const data=player.userData;
+  const actions=data.layerActions;
+
+  if(data.upperLayerKey && actions[data.upperLayerKey]){
+   actions[data.upperLayerKey].fadeOut(.15);
   }
 
+  if(data.lowerLayerKey && actions[data.lowerLayerKey]){
+   actions[data.lowerLayerKey].fadeOut(.15);
+  }
 
+  data.upperLayerKey=null;
+  data.lowerLayerKey=null;
+ }
 
+ // Обычные анимации
+ if(moving && playerState!=='Run'){
+  playAnimation(player,'Run',.18);
+  playerState='Run';
+
+ }else if(!moving && playerState!=='Idle'){
+  playAnimation(player,'Idle',.2);
+  playerState='Idle';
+ }
+}
+  
   // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
   if(healCooldown<=0 && health<100 && Math.hypot(player.position.x+6,player.position.z)<1.45){
    health=Math.min(100,health+40);healCooldown=12;hud();say('ЗДОРОВЬЕ ВОССТАНОВЛЕНО! +40 ❤️',1500);
