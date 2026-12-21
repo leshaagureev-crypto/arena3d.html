@@ -633,6 +633,47 @@ function say(t,ms=1300){
  if(ms>0)bannerTimer=setTimeout(()=>banner.style.opacity='0',ms);
 }
 
+ // ===== СЛОИ АНИМАЦИИ РЫЦАРЯ =====
+
+const UPPER_BONES=[
+ 'spine','chest',
+ 'upperarml','lowerarml','wristl','handl','handslotl',
+ 'upperarmr','lowerarmr','wristr','handr','handslotr',
+ 'head',
+ 'elbowIKl','handIKl','elbowIKr','handIKr'
+];
+
+const LOWER_BONES=[
+ 'hips',
+ 'upperlegl','lowerlegl','footl','toesl',
+ 'upperlegr','lowerlegr','footr','toesr',
+ 'kneeIKl','heelIKl','IK-footl','IK-toel',
+ 'kneeIKr','heelIKr','IK-footr','IK-toer',
+ 'control-toe-rolll','control-heel-rolll','control-foot-rolll',
+ 'control-toe-rollr','control-heel-rollr','control-foot-rollr'
+];
+
+function makeFilteredClip(sourceClip,name,bones){
+ if(!sourceClip)return null;
+
+ const tracks=sourceClip.tracks
+  .filter(track=>{
+   const bone=track.name.split('.')[0].split(':').pop();
+   return bones.includes(bone);
+  })
+  .map(track=>track.clone());
+
+ if(!tracks.length){
+  console.warn('Нет треков для анимации:',name);
+  return null;
+ }
+
+ return new THREE.AnimationClip(
+  name,
+  sourceClip.duration,
+  tracks
+ );
+}
 function attack(){
  if(gameOver||attackCooldown>0)return;
  attackCooldown=.62;attackTimer=.75;playerState='Attack';
