@@ -402,7 +402,16 @@ function animate(){
  if(!gameOver){
   attackCooldown=Math.max(0,attackCooldown-dt);
   attackTimer=Math.max(0,attackTimer-dt);
-  const moving=Math.hypot(moveX,moveY)>.08;
+ let inputX=moveX+(keyboard.d?1:0)-(keyboard.a?1:0);
+let inputY=moveY+(keyboard.s?1:0)-(keyboard.w?1:0);
+
+const inputLength=Math.hypot(inputX,inputY);
+if(inputLength>1){
+ inputX/=inputLength;
+ inputY/=inputLength;
+}
+
+const moving=Math.hypot(inputX,inputY)>.08;
   if(moving){
    const speed=5;
    player.position.x+=moveX*speed*dt;player.position.z+=moveY*speed*dt;
