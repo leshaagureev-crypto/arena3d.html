@@ -800,6 +800,11 @@ function playShieldSound(){
   Math.floor(Math.random()*deaths.length)
  ];
 
+// Случайное направление падения
+const deathDirection=Math.floor(Math.random()*4);
+
+actor.rotation.y+=deathDirection*Math.PI/2;
+  
  const next=data.actions[chosen];
 
  if(data.currentAction){
