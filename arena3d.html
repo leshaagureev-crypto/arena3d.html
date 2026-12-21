@@ -816,6 +816,54 @@ function playShieldSound(){
 
  console.log('Смерть бота:',chosen);
 }
+
+ function dustBurst(position){
+ const dust=new THREE.Group();
+
+ const material=new THREE.MeshBasicMaterial({
+  color:0xb49a78,
+  transparent:true,
+  opacity:.45,
+  depthWrite:false
+ });
+
+ for(let i=0;i<5;i++){
+  const particle=new THREE.Mesh(
+   new THREE.SphereGeometry(.22,7,7),
+   material
+  );
+
+  particle.position.set(
+   (Math.random()-.5)*.8,
+   Math.random()*.2,
+   (Math.random()-.5)*.8
+  );
+
+  dust.add(particle);
+ }
+
+ dust.position.set(position.x,.12,position.z);
+ scene.add(dust);
+
+ let life=0;
+
+ function animateDust(){
+  life+=.035;
+
+  dust.scale.setScalar(1+life*2);
+  material.opacity=Math.max(0,.45-life*.65);
+
+  if(life<.7){
+   requestAnimationFrame(animateDust);
+  }else{
+   scene.remove(dust);
+   material.dispose();
+   dust.children.forEach(p=>p.geometry.dispose());
+  }
+ }
+
+ animateDust();
+}
  
 function attack(){
  if(gameOver||attackCooldown>0)return;
