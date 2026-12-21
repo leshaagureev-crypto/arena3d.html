@@ -487,26 +487,6 @@ function playAnimation(actor,kind,fade=.18){
   data.currentAction.fadeOut(fade);
  }
  
-// ===== СЛОИ АНИМАЦИИ РЫЦАРЯ =====
-
-const UPPER_BONES=[
- 'spine','chest',
- 'upperarml','lowerarml','wristl','handl','handslotl',
- 'upperarmr','lowerarmr','wristr','handr','handslotr',
- 'head',
- 'elbowIKl','handIKl','elbowIKr','handIKr'
-];
-
-const LOWER_BONES=[
- 'hips',
- 'upperlegl','lowerlegl','footl','toesl',
- 'upperlegr','lowerlegr','footr','toesr',
- 'kneeIKl','heelIKl','IK-footl','IK-toel',
- 'kneeIKr','heelIKr','IK-footr','IK-toer',
- 'control-toe-rolll','control-heel-rolll','control-foot-rolll',
- 'control-toe-rollr','control-heel-rollr','control-foot-rollr'
-];
-
  next.reset();
  next.enabled=true;
 
