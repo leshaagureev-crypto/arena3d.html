@@ -247,10 +247,36 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     return group;
   }
 
-  // Игрок
-  const player=makeKnight(true,blue);
-  player.position.set(0,0,3);
-  scene.add(player);
+  // Игрок — настоящая 3D-модель
+const player = new THREE.Group();
+player.position.set(0,0,3);
+scene.add(player);
+
+const loader = new GLTFLoader();
+
+loader.load(
+  './stylized-knight-character.glb',
+  (gltf) => {
+    const model = gltf.scene;
+    model.scale.setScalar(1);
+    model.position.set(0,0,0);
+
+    model.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+
+    player.add(model);
+    message.textContent = 'Настоящий рыцарь загружен!';
+  },
+  undefined,
+  (error) => {
+    console.error('Ошибка загрузки модели:', error);
+    message.textContent = 'Не удалось загрузить модель рыцаря';
+  }
+);
 
   // Противники
   const botColors=[
