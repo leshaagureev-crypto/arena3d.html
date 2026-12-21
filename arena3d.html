@@ -266,6 +266,27 @@ let health=100,score=0;
 let coins=Number(localStorage.getItem('heroCoins')||0);
 let gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
 let playerState='Idle',playerAttackAction=null;
+  const keyboard={w:false,a:false,s:false,d:false};
+
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(k in keyboard){
+  keyboard[k]=true;
+  e.preventDefault();
+ }
+});
+
+window.addEventListener('keyup',e=>{
+ const k=e.key.toLowerCase();
+ if(k in keyboard){
+  keyboard[k]=false;
+  e.preventDefault();
+ }
+});
+
+window.addEventListener('blur',()=>{
+ for(const k in keyboard) keyboard[k]=false;
+});
 
 function hud(){
  healthFill.style.width=health+'%';
