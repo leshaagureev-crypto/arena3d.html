@@ -47,8 +47,17 @@ canvas{display:block}
 
 <button id="restart">Играть снова</button>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+  import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 (() => {
   const root = document.getElementById('game');
   const message = document.getElementById('message');
@@ -59,10 +68,6 @@ canvas{display:block}
   const attackButton = document.getElementById('attack');
   const restartButton = document.getElementById('restart');
 
-  if (!window.THREE) {
-    message.textContent = 'Не удалось загрузить 3D. Проверь интернет.';
-    return;
-  }
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x91b8d0);
