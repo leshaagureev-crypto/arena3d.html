@@ -258,6 +258,7 @@ loader.load(
   './stylized-knight-character.glb',
   (gltf) => {
     const model = gltf.scene;
+    console.log('Скелет рыцаря:', model.getObjectByProperty('type', 'SkinnedMesh'));
     message.textContent = 'Анимаций найдено: ' + gltf.animations.length;
 message.style.display = 'block';
     model.scale.setScalar(1.3);
