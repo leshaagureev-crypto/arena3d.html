@@ -868,6 +868,13 @@ hitFlash(b.mesh);
     if(navigator.vibrate)navigator.vibrate([70,35,110]);
 
    b.alive=false;
+    const deathPush=new THREE.Vector3(
+ Math.sin(b.mesh.rotation.y),
+ 0,
+ Math.cos(b.mesh.rotation.y)
+);
+
+b.mesh.position.add(deathPush.multiplyScalar(.25));
 b.respawn=7;
 
 playRandomDeath(b.mesh,.12);
