@@ -525,6 +525,14 @@ for(let i=0;i<4;i++){
 loader.load(MODEL_URL,gltf=>{
  modelTemplate=gltf.scene;
  modelClips=gltf.animations||[];
+ console.log('АНИМАЦИИ И ИХ ТРЕКИ');
+
+for(const clip of modelClips){
+ if(['Run','Running_A','Block','Block_Attack','Block_Hit'].includes(clip.name)){
+  console.log('АНИМАЦИЯ:',clip.name);
+  console.log(clip.tracks.map(t=>t.name));
+ }
+}
  modelReady=true;
  // Меняем временных персонажей на настоящую модель, сохраняя позиции и параметры.
  const oldPlayer=player.children[0];
