@@ -4,269 +4,503 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Битва героев 3D</title>
+<title>Битва героев</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101b27;font-family:Arial;color:white;touch-action:none}
-#game{width:100vw;height:100dvh;display:block}
-#hud{position:absolute;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;pointer-events:none}
-.panel{background:#14263bdc;border:1px solid #ffffff44;border-radius:12px;padding:10px 14px;font-weight:bold}
-#controls{position:absolute;bottom:25px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end}
-#stick{width:125px;height:125px;border-radius:50%;background:#ffffff30;border:3px solid #ffffff80;position:relative;touch-action:none}
-#knob{position:absolute;width:52px;height:52px;border-radius:50%;background:#dcecff;left:34px;top:34px}
-#attack{width:95px;height:95px;border-radius:50%;border:4px solid #fff;background:#e94c35;color:white;font-size:17px;font-weight:bold;touch-action:none}
-#message{position:absolute;top:45%;width:100%;text-align:center;font-size:20px;font-weight:bold;text-shadow:0 2px 5px #000;pointer-events:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172330;font-family:Arial;color:white;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;display:flex;gap:9px;z-index:3}
+.panel{background:#101923d9;padding:10px 12px;border-radius:12px;border:1px solid #ffffff30}
+#healthWrap{width:145px}
+#healthLabel{font-size:12px;margin-bottom:6px}
+#healthBar{height:10px;background:#54272b;border-radius:8px;overflow:hidden}
+#healthFill{height:100%;width:100%;background:#43d47c}
+#score{font-weight:bold;font-size:14px}
+#message{position:fixed;z-index:4;top:44%;left:50%;transform:translate(-50%,-50%);background:#101923e8;padding:14px 18px;border-radius:12px;text-align:center;font-weight:bold;max-width:90%;pointer-events:none}
+#controls{position:fixed;z-index:5;bottom:20px;left:0;right:0;padding:0 22px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#stickArea{width:130px;height:130px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:54px;height:54px;left:36px;top:36px;border-radius:50%;background:#ffffffa8;border:2px solid white}
+#attack{width:86px;height:86px;border-radius:50%;border:3px solid #ffe6a1;background:linear-gradient(135deg,#ffda68,#d94b24);color:white;font-weight:900;font-size:14px;pointer-events:auto;touch-action:none}
+#hint{position:fixed;bottom:160px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;text-shadow:0 1px 4px black;pointer-events:none}
+#restart{display:none;position:fixed;z-index:8;top:58%;left:50%;transform:translateX(-50%);padding:13px 22px;border:0;border-radius:12px;background:#287bdc;color:white;font-size:16px;font-weight:bold}
 </style>
 </head>
 <body>
+<div id="game"></div>
+
 <div id="hud">
- <div class="panel">⚔️ БИТВА ГЕРОЕВ</div>
- <div class="panel" id="health">❤️ 100</div>
- <div class="panel" id="score">🏆 0</div>
+  <div class="panel" id="healthWrap">
+    <div id="healthLabel">ЗДОРОВЬЕ</div>
+    <div id="healthBar"><div id="healthFill"></div></div>
+  </div>
+  <div class="panel" id="score">Победы: 0</div>
 </div>
+
 <div id="message">Загрузка арены...</div>
+<div id="hint">Двигай джойстик • Нажимай «АТАКА» рядом с ботом</div>
+
 <div id="controls">
- <div id="stick"><div id="knob"></div></div>
- <button id="attack">АТАКА</button>
+  <div id="stickArea"><div id="stick"></div></div>
+  <button id="attack">АТАКА</button>
 </div>
 
-<script type="module">
-import * as THREE from 'https://esm.sh/three@0.160.0';
-import { GLTFLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+<button id="restart">Играть снова</button>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
 (() => {
-const msg=document.getElementById('message');
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87bce8);
-scene.fog=new THREE.Fog(0x87bce8,25,65);
-const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);
-camera.position.set(0,12,16);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-document.body.insertBefore(renderer.domElement,document.getElementById('hud'));
-renderer.domElement.id='game';
+  const root = document.getElementById('game');
+  const message = document.getElementById('message');
+  const healthFill = document.getElementById('healthFill');
+  const scoreText = document.getElementById('score');
+  const stickArea = document.getElementById('stickArea');
+  const stick = document.getElementById('stick');
+  const attackButton = document.getElementById('attack');
+  const restartButton = document.getElementById('restart');
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x52613e,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);
-sun.position.set(-8,15,8);sun.castShadow=true;scene.add(sun);
+  if (!window.THREE) {
+    message.textContent = 'Не удалось загрузить 3D. Проверь интернет.';
+    return;
+  }
 
-const ground=new THREE.Mesh(new THREE.CylinderGeometry(13,13,.7,64),new THREE.MeshStandardMaterial({color:0x60884b,roughness:1}));
-ground.position.y=-.4;ground.receiveShadow=true;scene.add(ground);
-const edge=new THREE.Mesh(new THREE.TorusGeometry(13,.3,12,80),new THREE.MeshStandardMaterial({color:0xc2a36a}));
-edge.rotation.x=Math.PI/2;edge.position.y=-.02;scene.add(edge);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x91b8d0);
+  scene.fog = new THREE.Fog(0x91b8d0, 25, 60);
 
-const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
-function box(parent,x,y,z,sx,sy,sz,color){
-const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));
-m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-}
-function character(color){
-const g=new THREE.Group();
+  const camera = new THREE.PerspectiveCamera(
+    52, window.innerWidth/window.innerHeight, 0.1, 120
+  );
+  camera.position.set(0,12,15);
 
-// Ноги
-const legs=mat(0x263b58);
-const leg1=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,.65,10),legs);
-leg1.position.set(-.2,.35,0);
-g.add(leg1);
-const leg2=leg1.clone();
-leg2.position.x=.2;
-g.add(leg2);
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  root.appendChild(renderer.domElement);
 
-// Тело в броне
-const body=new THREE.Mesh(
-new THREE.CapsuleGeometry(.48,.75,6,12),
-mat(color)
-);
-body.position.y=1.05;
-body.castShadow=true;
-g.add(body);
+  scene.add(new THREE.HemisphereLight(0xeaf6ff,0x536047,2));
 
-// Нагрудник
-const chest=new THREE.Mesh(
-new THREE.BoxGeometry(.78,.65,.25),
-mat(0x9ebbd5,.35)
-);
-chest.position.set(0,1.2,.39);
-chest.castShadow=true;
-g.add(chest);
+  const sun = new THREE.DirectionalLight(0xffffff,2.2);
+  sun.position.set(-7,14,8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left=-18;
+  sun.shadow.camera.right=18;
+  sun.shadow.camera.top=18;
+  sun.shadow.camera.bottom=-18;
+  scene.add(sun);
 
-// Золотая эмблема
-const emblem=new THREE.Mesh(
-new THREE.OctahedronGeometry(.16),
-mat(0xffcf45,.3)
-);
-emblem.position.set(0,1.25,.55);
-g.add(emblem);
+  const material = (color,metalness=0.05) =>
+    new THREE.MeshStandardMaterial({
+      color,roughness:0.65,metalness
+    });
 
-// Голова
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(.34,20,16),
-mat(0xe6b995)
-);
-head.position.y=1.95;
-g.add(head);
+  const blue = material(0x2466c7,0.3);
+  const red = material(0xb84238,0.2);
+  const gold = material(0xe5b84d,0.5);
+  const steel = material(0xbac8d0,0.8);
+  const dark = material(0x34434e);
+  const stone = material(0x7d8988);
+  const floorMat = material(0x647b59);
 
-// Шлем
-const helmet=new THREE.Mesh(
-new THREE.SphereGeometry(.4,20,12,0,Math.PI*2,0,Math.PI/2),
-mat(0x91a9c2,.3)
-);
-helmet.position.y=2.08;
-g.add(helmet);
+  // Арена
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(17,64),floorMat
+  );
+  floor.rotation.x=-Math.PI/2;
+  floor.receiveShadow=true;
+  scene.add(floor);
 
-// Золотой гребень шлема
-const crest=new THREE.Mesh(
-new THREE.BoxGeometry(.09,.45,.12),
-mat(0xffc33b,.3)
-);
-crest.position.set(0,2.38,0);
-g.add(crest);
+  const inner = new THREE.Mesh(
+    new THREE.CircleGeometry(12.8,64),material(0x788b62)
+  );
+  inner.rotation.x=-Math.PI/2;
+  inner.position.y=0.02;
+  inner.receiveShadow=true;
+  scene.add(inner);
 
-// Наплечники
-for(const x of [-.53,.53]){
-const shoulder=new THREE.Mesh(
-new THREE.SphereGeometry(.27,12,10),
-mat(0xe3b83f,.3)
-);
-shoulder.position.set(x,1.48,0);
-shoulder.castShadow=true;
-g.add(shoulder);
-}
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(13.2,0.18,8,80),gold
+  );
+  ring.rotation.x=Math.PI/2;
+  ring.position.y=0.08;
+  scene.add(ring);
 
-// Синий плащ
-const cape=new THREE.Mesh(
-new THREE.BoxGeometry(.85,1.15,.09),
-mat(0x123e9a,.8)
-);
-cape.position.set(0,1.02,-.42);
-cape.rotation.x=-.12;
-g.add(cape);
+  // Каменная ограда
+  for(let i=0;i<24;i++){
+    const a=i/24*Math.PI*2;
+    const block=new THREE.Mesh(
+      new THREE.BoxGeometry(2.15,1.05,0.8),
+      i%2?stone:dark
+    );
+    block.position.set(Math.cos(a)*15.9,0.52,Math.sin(a)*15.9);
+    block.rotation.y=-a;
+    block.castShadow=true;
+    block.receiveShadow=true;
+    scene.add(block);
 
-// Меч в правой руке
-const sword=new THREE.Group();
-const blade=new THREE.Mesh(
-new THREE.BoxGeometry(.13,1.05,.07),
-mat(0xdcecff,.2)
-);
-blade.position.y=.55;
-sword.add(blade);
+    if(i%3===0){
+      const pillar=new THREE.Mesh(
+        new THREE.CylinderGeometry(.42,.52,2.4,8),stone
+      );
+      pillar.position.set(Math.cos(a)*15.8,1.7,Math.sin(a)*15.8);
+      pillar.castShadow=true;
+      scene.add(pillar);
+    }
+  }
 
-const guard=new THREE.Mesh(
-new THREE.BoxGeometry(.48,.1,.15),
-mat(0xffc83d,.3)
-);
-guard.position.y=.05;
-sword.add(guard);
+  // Камни на арене
+  for(let i=0;i<18;i++){
+    const a=i*2.399;
+    const r=10.5+(i%4)*0.7;
+    const rock=new THREE.Mesh(
+      new THREE.DodecahedronGeometry(.4,0),stone
+    );
+    rock.position.set(Math.cos(a)*r,.28,Math.sin(a)*r);
+    rock.scale.y=.7;
+    rock.castShadow=true;
+    scene.add(rock);
+  }
 
-const handle=new THREE.Mesh(
-new THREE.CylinderGeometry(.055,.055,.35,8),
-mat(0x59351d)
-);
-handle.position.y=-.17;
-sword.add(handle);
+  // Создание рыцаря
+  function makeKnight(isPlayer,colorMat){
+    const group=new THREE.Group();
+    const armor=colorMat;
 
-sword.position.set(.62,1.05,.12);
-sword.rotation.z=-.22;
-g.add(sword);
+    function part(geometry,mat,x,y,z,sx=1,sy=1,sz=1){
+      const mesh=new THREE.Mesh(geometry,mat);
+      mesh.position.set(x,y,z);
+      mesh.scale.set(sx,sy,sz);
+      mesh.castShadow=true;
+      mesh.receiveShadow=true;
+      group.add(mesh);
+      return mesh;
+    }
 
-return g;
-}
-const player=new THREE.Group();
-scene.add(player);
-player.position.set(0,0,3);
+    // Ноги
+    part(new THREE.BoxGeometry(.34,.72,.38),armor,-.25,.48,0);
+    part(new THREE.BoxGeometry(.34,.72,.38),armor,.25,.48,0);
+    part(new THREE.BoxGeometry(.4,.22,.55),dark,-.25,.13,.08);
+    part(new THREE.BoxGeometry(.4,.22,.55),dark,.25,.13,.08);
 
-const loader=new GLTFLoader();
-loader.load('./stylized-knight-character.glb',(gltf)=>{
-  const model=gltf.scene;
-  const bounds=new THREE.Box3().setFromObject(model);
-  const size=bounds.getSize(new THREE.Vector3());
-  const center=bounds.getCenter(new THREE.Vector3());
-  const scale=2.5/(size.y || 1);
-  model.scale.setScalar(scale);
-  model.position.set(
-    -center.x*scale,
-    -bounds.min.y*scale,
-    -center.z*scale
-  );
-  player.add(model);
-},undefined,(error)=>{
-  console.error(error);
-  msg.textContent='Не удалось загрузить модель рыцаря';
-});
- 
-const enemies=[];
-for(let i=0;i<4;i++){
-const e=character([0xc94b38,0x9b50bd,0xd18c2d,0x3c9b73][i]);
-e.position.set(Math.cos(i*Math.PI/2)*7,0,Math.sin(i*Math.PI/2)*7);
-scene.add(e);enemies.push({mesh:e,hp:3,alive:true,phase:i});
-}
-for(let i=0;i<9;i++){
-const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.6),mat(0x777e7b));
-const a=Math.random()*Math.PI*2,r=5+Math.random()*6;
-rock.position.set(Math.cos(a)*r,.3,Math.sin(a)*r);
-rock.castShadow=true;scene.add(rock);
-}
-let health=100,score=0,attackTime=0;
-const stick=document.getElementById('stick'),knob=document.getElementById('knob');
-let dx=0,dz=0,stickId=null;
-function moveStick(x,y){
-const rect=stick.getBoundingClientRect();
-let a=x-(rect.left+rect.width/2),b=y-(rect.top+rect.height/2);
-const len=Math.hypot(a,b),max=39;
-if(len>max){a=a/len*max;b=b/len*max;}
-dx=a/max;dz=b/max;
-knob.style.transform=`translate(${a}px,${b}px)`;
-}
-stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e.clientX,e.clientY)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e.clientX,e.clientY)});
-function resetStick(){stickId=null;dx=0;dz=0;knob.style.transform='translate(0,0)'}
-stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
-const attack=document.getElementById('attack');
-attack.addEventListener('pointerdown',e=>{e.preventDefault();attackTime=.35;});
-function updateHUD(){
-document.getElementById('health').textContent='❤️ '+health;
-document.getElementById('score').textContent='🏆 '+score;
-}
-const clock=new THREE.Clock();
-function animate(){
-requestAnimationFrame(animate);
-const dt=Math.min(clock.getDelta(),.04);
-if(health>0){
-player.position.x+=dx*dt*5;
-player.position.z+=dz*dt*5;
-player.position.x=THREE.MathUtils.clamp(player.position.x,-11,11);
-player.position.z=THREE.MathUtils.clamp(player.position.z,-11,11);
-if(Math.abs(dx)+Math.abs(dz)>.1)player.rotation.y=Math.atan2(dx,dz);
-for(const e of enemies){
-if(!e.alive)continue;
-const v=new THREE.Vector3().subVectors(player.position,e.mesh.position);
-const dist=v.length();
-if(dist>1.55){v.normalize();e.mesh.position.addScaledVector(v,dt*1.1);e.mesh.rotation.y=Math.atan2(v.x,v.z);}
-else if(Math.random()<dt*.5){health=Math.max(0,health-2);updateHUD();}
-if(attackTime>0&&dist<2.5){
-e.hp-=.12;
-if(e.hp<=0){e.alive=false;scene.remove(e.mesh);score++;updateHUD();}
-}
-}
-if(health<=0)msg.textContent='ИГРА ОКОНЧЕНА — обнови страницу';
-}
-attackTime=Math.max(0,attackTime-dt);
-camera.position.x=player.position.x;
-camera.position.z=player.position.z+13;
-camera.position.y=12;
-camera.lookAt(player.position.x,0,player.position.z);
-renderer.render(scene,camera);
-}
-msg.textContent='Загрузка рыцаря...';
-setTimeout(()=>msg.style.display='none',2500);
-animate();
-addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
-});
+    // Корпус
+    part(new THREE.BoxGeometry(.92,.9,.48),armor,0,1.25,0);
+    part(new THREE.BoxGeometry(.98,.16,.53),gold,0,1.68,0);
+
+    // Наплечники
+    part(new THREE.SphereGeometry(.31,12,10),gold,-.58,1.62,0,1,.75,1);
+    part(new THREE.SphereGeometry(.31,12,10),gold,.58,1.62,0,1,.75,1);
+
+    // Руки
+    part(new THREE.BoxGeometry(.25,.68,.28),armor,-.64,1.12,0);
+    part(new THREE.BoxGeometry(.25,.68,.28),armor,.64,1.12,0);
+
+    // Шлем
+    part(new THREE.SphereGeometry(.39,16,12),armor,0,2.12,0,1,1.08,.95);
+    part(new THREE.BoxGeometry(.48,.16,.1),steel,0,2.12,.34);
+    part(new THREE.BoxGeometry(.12,.12,.08),dark,0,2.12,.405);
+    part(new THREE.ConeGeometry(.15,.55,5),gold,0,2.57,-.02,1,1,.7);
+
+    // Меч
+    const sword=new THREE.Group();
+
+    const blade=new THREE.Mesh(
+      new THREE.BoxGeometry(.12,.95,.08),steel
+    );
+    blade.position.y=.56;
+    sword.add(blade);
+
+    const guard=new THREE.Mesh(
+      new THREE.BoxGeometry(.48,.12,.16),gold
+    );
+    guard.position.y=.12;
+    sword.add(guard);
+
+    const handle=new THREE.Mesh(
+      new THREE.CylinderGeometry(.055,.055,.38,8),dark
+    );
+    handle.position.y=-.12;
+    sword.add(handle);
+
+    sword.position.set(.82,1.05,.08);
+    sword.rotation.z=-.2;
+    sword.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+    group.add(sword);
+    group.userData.sword=sword;
+
+    // Плащ
+    const cape=part(
+      new THREE.BoxGeometry(.72,.92,.12),
+      isPlayer?material(0x183f85):material(0x642b2a),
+      0,1.12,-.34,1,1,.5
+    );
+    cape.rotation.x=-.12;
+
+    return group;
+  }
+
+  // Игрок
+  const player=makeKnight(true,blue);
+  player.position.set(0,0,3);
+  scene.add(player);
+
+  // Противники
+  const botColors=[
+    red,
+    material(0x8c6338),
+    material(0x6a4b91),
+    material(0x477b65)
+  ];
+
+  const bots=[];
+
+  for(let i=0;i<4;i++){
+    const bot=makeKnight(false,botColors[i]);
+    const a=i/4*Math.PI*2;
+    bot.position.set(Math.cos(a)*7,0,Math.sin(a)*7-1);
+    scene.add(bot);
+    bots.push({
+      mesh:bot,
+      hp:2,
+      alive:true,
+      cooldown:0
+    });
+  }
+
+  let health=100;
+  let score=0;
+  let gameOver=false;
+  let attackCooldown=0;
+  let attackTimer=0;
+  let moveX=0;
+  let moveY=0;
+  let stickPointer=null;
+
+  const clock=new THREE.Clock();
+
+  function updateHud(){
+    healthFill.style.width=Math.max(0,health)+'%';
+    healthFill.style.background=health>35?'#43d47c':'#ed5549';
+    scoreText.textContent='Победы: '+score;
+  }
+
+  function showMessage(text,duration=1200){
+    message.textContent=text;
+    message.style.display='block';
+    if(duration>0){
+      setTimeout(()=>{
+        if(!gameOver) message.style.display='none';
+      },duration);
+    }
+  }
+
+  function attack(){
+    if(gameOver||attackCooldown>0)return;
+
+    attackCooldown=.48;
+    attackTimer=.28;
+
+    let hit=false;
+
+    for(const bot of bots){
+      if(!bot.alive)continue;
+
+      const distance=player.position.distanceTo(bot.mesh.position);
+
+      if(distance<2.6){
+        bot.hp--;
+        hit=true;
+
+        const direction=bot.mesh.position.clone()
+          .sub(player.position).normalize();
+
+        bot.mesh.position.add(direction.multiplyScalar(.6));
+
+        if(bot.hp<=0){
+          bot.alive=false;
+          scene.remove(bot.mesh);
+          score++;
+          updateHud();
+          showMessage('Противник побеждён!',900);
+        }
+      }
+    }
+
+    if(!hit)showMessage('Подойди ближе к противнику',700);
+
+    if(bots.every(b=>!b.alive)){
+      gameOver=true;
+      showMessage('Победа! Арена очищена!',0);
+      restartButton.style.display='block';
+    }
+  }
+
+  attackButton.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    attack();
+  });
+
+  // Джойстик
+  function setStick(x,y){
+    const r=stickArea.getBoundingClientRect();
+    const cx=r.left+r.width/2;
+    const cy=r.top+r.height/2;
+
+    let dx=x-cx;
+    let dy=y-cy;
+
+    const max=42;
+    const len=Math.hypot(dx,dy);
+
+    if(len>max){
+      dx=dx/len*max;
+      dy=dy/len*max;
+    }
+
+    stick.style.transform=`translate(${dx}px,${dy}px)`;
+    moveX=dx/max;
+    moveY=dy/max;
+  }
+
+  function resetStick(){
+    stick.style.transform='translate(0px,0px)';
+    moveX=0;
+    moveY=0;
+    stickPointer=null;
+  }
+
+  stickArea.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    stickPointer=e.pointerId;
+    stickArea.setPointerCapture(e.pointerId);
+    setStick(e.clientX,e.clientY);
+  });
+
+  stickArea.addEventListener('pointermove',e=>{
+    if(e.pointerId===stickPointer)setStick(e.clientX,e.clientY);
+  });
+
+  stickArea.addEventListener('pointerup',e=>{
+    if(e.pointerId===stickPointer)resetStick();
+  });
+
+  stickArea.addEventListener('pointercancel',resetStick);
+
+  function endGame(){
+    gameOver=true;
+    showMessage('Ты проиграл. Попробуй ещё раз!',0);
+    restartButton.style.display='block';
+  }
+
+  function restart(){
+    health=100;
+    score=0;
+    gameOver=false;
+    attackCooldown=0;
+    attackTimer=0;
+
+    player.position.set(0,0,3);
+    player.rotation.set(0,0,0);
+
+    bots.forEach((bot,i)=>{
+      const a=i/4*Math.PI*2;
+      bot.hp=2;
+      bot.alive=true;
+      bot.cooldown=.7;
+      bot.mesh.position.set(
+        Math.cos(a)*7,0,Math.sin(a)*7-1
+      );
+      scene.add(bot.mesh);
+    });
+
+    restartButton.style.display='none';
+    message.style.display='none';
+    updateHud();
+  }
+
+  restartButton.addEventListener('click',restart);
+
+  // Игровой цикл
+  function animate(){
+    requestAnimationFrame(animate);
+
+    const dt=Math.min(clock.getDelta(),.04);
+
+    if(!gameOver){
+      attackCooldown=Math.max(0,attackCooldown-dt);
+      attackTimer=Math.max(0,attackTimer-dt);
+
+      if(attackTimer===0&&player.userData.sword){
+        player.userData.sword.rotation.z=-.2;
+      }else if(player.userData.sword){
+        player.userData.sword.rotation.z=-1.05;
+      }
+
+      // Движение героя
+      if(Math.hypot(moveX,moveY)>.08){
+        const speed=5.1;
+        player.position.x+=moveX*speed*dt;
+        player.position.z+=moveY*speed*dt;
+        player.rotation.y=Math.atan2(moveX,moveY);
+      }
+
+      const radius=Math.hypot(player.position.x,player.position.z);
+      if(radius>12.2){
+        player.position.x*=12.2/radius;
+        player.position.z*=12.2/radius;
+      }
+
+      // Поведение ботов
+      for(const bot of bots){
+        if(!bot.alive)continue;
+
+        bot.cooldown-=dt;
+
+        const dx=player.position.x-bot.mesh.position.x;
+        const dz=player.position.z-bot.mesh.position.z;
+        const distance=Math.hypot(dx,dz);
+
+        if(distance>1.55){
+          const speed=1.35;
+          bot.mesh.position.x+=dx/distance*speed*dt;
+          bot.mesh.position.z+=dz/distance*speed*dt;
+          bot.mesh.rotation.y=Math.atan2(dx,dz);
+        }else if(bot.cooldown<=0){
+          bot.cooldown=1.15;
+          health=Math.max(0,health-8);
+          updateHud();
+          showMessage('Бот атаковал тебя!',500);
+          if(health<=0)endGame();
+        }
+      }
+    }
+
+    // Камера следует за игроком
+    camera.position.x+=(player.position.x-camera.position.x)*Math.min(1,dt*2.2);
+    camera.position.z+=(player.position.z+13-camera.position.z)*Math.min(1,dt*2.2);
+    camera.position.y=12;
+    camera.lookAt(player.position.x,.8,player.position.z);
+
+    renderer.render(scene,camera);
+  }
+
+  window.addEventListener('resize',()=>{
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  });
+
+  updateHud();
+  message.textContent='Арена готова! Победи четырёх ботов.';
+  setTimeout(()=>{
+    if(!gameOver)message.style.display='none';
+  },2300);
+
+  animate();
 })();
 </script>
 </body>
