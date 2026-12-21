@@ -801,6 +801,9 @@ function playShieldSound(){
  ];
   
  const next=data.actions[chosen];
+  const dustDelay=chosen==='Death_A'?650:2100;
+
+actor.userData.dustDelay=dustDelay;
 
  if(data.currentAction){
   data.currentAction.fadeOut(fade);
