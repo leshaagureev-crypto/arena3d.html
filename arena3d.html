@@ -551,7 +551,7 @@ musicButton.addEventListener('pointerdown',e=>{e.preventDefault();if(musicOn)sto
 
 function endGame(){gameOver=true;say('ТЫ ПРОИГРАЛ. ПОПРОБУЙ ЕЩЁ РАЗ!',0);restartButton.style.display='block';}
 function restart(){
- health=100;score=0;gameOver=false;attackCooldown=0;attackTimer=0;
+ health=maxHealth;score=0;gameOver=false;attackCooldown=0;attackTimer=0;
  player.position.set(0,0,3);player.rotation.set(0,0,0);playAnimation(player,'Idle',.1);
  bots.forEach((b,i)=>{b.hp=2;b.alive=true;b.cooldown=.8;b.respawn=0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;playAnimation(b.mesh,'Idle',.1);});
  healCooldown=0;hud();restartButton.style.display='none';say('НОВЫЙ БОЙ! УДАЧИ!',1600);
