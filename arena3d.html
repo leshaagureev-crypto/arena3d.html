@@ -820,7 +820,20 @@ actor.userData.dustDelay=dustDelay;
 
  console.log('Смерть бота:',chosen);
 }
+function getChestPosition(actor){
+ const chest=actor.getObjectByName('chest');
 
+ if(!chest){
+  return actor.position.clone().add(
+   new THREE.Vector3(0,1.1,0)
+  );
+ }
+
+ const worldPosition=new THREE.Vector3();
+ chest.getWorldPosition(worldPosition);
+
+ return worldPosition;
+}
  function dustBurst(position){
  const dust=new THREE.Group();
 
