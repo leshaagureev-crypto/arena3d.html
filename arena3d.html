@@ -23,7 +23,28 @@ canvas{display:block}
 #stickArea{width:116px;height:116px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff60;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 3px 15px #0004}
 #stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8;border:2px solid white;box-shadow:0 2px 8px #0005}
 #attack{width:78px;height:78px;border-radius:50%;border:3px solid #ffe6a1;background:linear-gradient(145deg,#ffda68,#dc4b27);color:white;font-weight:900;font-size:13px;box-shadow:0 4px 12px #0006;pointer-events:auto;touch-action:none}
-#hint{position:fixed;bottom:calc(202px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;text-shadow:0 2px 5px #000;pointer-events:none;color:#fff}
+
+#blockButton{
+ width:78px;
+ height:78px;
+ border-radius:50%;
+ border:3px solid #9edcff;
+ background:linear-gradient(145deg,#4da9e8,#174b91);
+ color:white;
+ font-weight:900;
+ font-size:13px;
+ box-shadow:0 4px 12px #0006;
+ pointer-events:auto;
+ touch-action:none;
+}
+
+#blockButton:active{
+ background:linear-gradient(145deg,#a8e5ff,#267ac0);
+ box-shadow:0 0 18px #39bfff;
+ transform:scale(.94);
+}
+
+ #hint{position:fixed;bottom:calc(202px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;text-shadow:0 2px 5px #000;pointer-events:none;color:#fff}
 #restart{display:none;position:fixed;z-index:8;top:55%;left:50%;transform:translateX(-50%);padding:13px 22px;border:0;border-radius:12px;background:#287bdc;color:white;font-size:16px;font-weight:bold;box-shadow:0 4px 15px #0006}
 #shopButton{
  pointer-events:auto;
