@@ -836,9 +836,10 @@ hitFlash(b.mesh);
    if(b.hp<=0){
     if(navigator.vibrate)navigator.vibrate([70,35,110]);
 
-    b.alive=false;
-    b.mesh.visible=false;
-    b.respawn=7;
+   b.alive=false;
+b.respawn=7;
+
+playAnimation(b.mesh,'Death',.12);
 
     score++;
     coins+=10;
