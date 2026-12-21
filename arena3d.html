@@ -930,7 +930,7 @@ b.respawn=7;
 
 setTimeout(()=>{
  dustBurst(b.mesh.position.clone());
-},550);
+},b.mesh.userData.dustDelay||550);
 
 playRandomDeath(b.mesh,.12);
     score++;
