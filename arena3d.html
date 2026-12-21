@@ -240,9 +240,9 @@ function purchaseUpgrade(type){
 
  coins-=cost;
 
- if(type==='damage'){
-  damageLevel++;
-  damage=1+damageLevel;
+if(type==='damage'){
+ damageLevel++;
+ damage=1+damageLevel+swordLevel*2;
   localStorage.setItem('damageLevel',damageLevel);
   say('УРОН МЕЧА УВЕЛИЧЕН! ⚔️');
  }
