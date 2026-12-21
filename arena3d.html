@@ -611,10 +611,17 @@ function attack(){
  if(!hit)say('ПОВЕРНИСЬ К ПРОТИВНИКУ И ПОДОЙДИ БЛИЖЕ',900);
 }
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attack();});
- blockButton.addEventListener('pointerdown',e=>{
+ 
+blockButton.addEventListener('pointerdown',e=>{
  e.preventDefault();
+
+ if(isBlocking)return;
+
  isBlocking=true;
+
+ playAnimation(player,'BlockStart',.12);
 });
+
 
 blockButton.addEventListener('pointerup',()=>{
  isBlocking=false;
