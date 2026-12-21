@@ -266,7 +266,6 @@ if(type==='sword'){
  swordLevel++;
  damage=1+damageLevel+swordLevel*2;
  localStorage.setItem('swordLevel',String(swordLevel));
- equipSteelSword(player);
  say('СТАЛЬНОЙ МЕЧ УЛУЧШЕН! 🗡️');
 }
 
@@ -548,7 +547,6 @@ loader.load(MODEL_URL,gltf=>{
  player.userData.actions={};
  for(const clip of modelClips)player.userData.actions[clip.name]=playerMixer.clipAction(clip);
  player.userData.currentAction=null;playAnimation(player,'Idle',.01);
- equipSteelSword(player);
 
  for(const b of bots){
   const old=b.mesh.children[0];
