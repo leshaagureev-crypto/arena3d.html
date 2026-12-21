@@ -29,12 +29,13 @@ body{margin:0;overflow:hidden;background:#101b27;font-family:Arial;color:white;t
  <div id="stick"><div id="knob"></div></div>
  <button id="attack">АТАКА</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 (() => {
 const msg=document.getElementById('message');
-if(!window.THREE){msg.textContent='Не удалось загрузить 3D';return;}
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87bce8);
 scene.fog=new THREE.Fog(0x87bce8,25,65);
@@ -173,9 +174,28 @@ g.add(sword);
 
 return g;
 }
-const player=character(0x2674df);
+const player=new THREE.Group();
 scene.add(player);
 player.position.set(0,0,3);
+
+const loader=new GLTFLoader();
+loader.load('./stylized-knight-character.glb',(gltf)=>{
+  const model=gltf.scene;
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const center=bounds.getCenter(new THREE.Vector3());
+  const scale=2.5/(size.y || 1);
+  model.scale.setScalar(scale);
+  model.position.set(
+    -center.x*scale,
+    -bounds.min.y*scale,
+    -center.z*scale
+  );
+  player.add(model);
+},undefined,(error)=>{
+  console.error(error);
+  msg.textContent='Не удалось загрузить модель рыцаря';
+});
  
 const enemies=[];
 for(let i=0;i<4;i++){
