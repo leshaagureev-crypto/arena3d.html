@@ -261,6 +261,10 @@ loader.load(
     model.scale.setScalar(1.3);
     model.position.set(0,0,0);
 
+const bounds = new THREE.Box3().setFromObject(model);
+model.position.y -= bounds.min.y;
+
+
     model.traverse((object) => {
       if (object.isMesh) {
         object.castShadow = true;
