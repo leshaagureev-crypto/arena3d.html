@@ -447,34 +447,66 @@ function createFighter(color,accent,isPlayer=false){
  return holder;
 }
 
+
 function playAnimation(actor,kind,fade=.18){
  const data=actor.userData;
  if(!data || !data.actions)return;
+
  const names=Object.keys(data.actions);
+
  const exact={
   Idle:['Idle'],
   Walk:['Walking_C','Walking_A','Walking_B'],
   Run:['Running_A','Running_B'],
-  Attack:['1H_Melee_Attack_Stab','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Chop'],
-  Hit:['Block_Hit','Block'],
-  Death:['Death_A']
+  Attack:[
+   'Dualwield_Melee_Attack_Chop',
+   'Dualwield_Melee_Attack_Slice',
+   'Dualwield_Melee_Attack_Stab'
+  ],
+  BlockStart:['Block_Attack'],
+  Block:['Block'],
+  BlockHit:['Block_Hit'],
+  Hit:['Hit_A','Hit_B'],
+  Death:['Death_A','Death_B']
  }[kind]||[];
+
  let chosen=exact.find(n=>data.actions[n]);
+
  if(!chosen && kind==='Walk')chosen=names.find(n=>/walk/i.test(n));
  if(!chosen && kind==='Run')chosen=names.find(n=>/run/i.test(n));
  if(!chosen && kind==='Idle')chosen=names.find(n=>/idle/i.test(n));
  if(!chosen && kind==='Attack')chosen=names.find(n=>/attack/i.test(n));
+
  if(!chosen)return;
+
  const next=data.actions[chosen];
- if(data.currentAction===next && kind!=='Attack')return;
- if(data.currentAction && data.currentAction!==next)data.currentAction.fadeOut(fade);
+
+ if(data.currentAction===next && kind!=='Attack' && kind!=='BlockHit' && kind!=='BlockStart')return;
+
+ if(data.currentAction && data.currentAction!==next){
+  data.currentAction.fadeOut(fade);
+ }
+
  next.reset();
  next.enabled=true;
- next.setLoop(kind==='Attack'||kind==='Death'?THREE.LoopOnce:THREE.LoopRepeat,kind==='Attack'||kind==='Death'?1:Infinity);
- next.clampWhenFinished=kind==='Attack'||kind==='Death';
+
+ const once=
+  kind==='Attack'||
+  kind==='BlockStart'||
+  kind==='BlockHit'||
+  kind==='Death';
+
+ next.setLoop(
+  once?THREE.LoopOnce:THREE.LoopRepeat,
+  once?1:Infinity
+ );
+
+ next.clampWhenFinished=once;
  next.fadeIn(fade).play();
+
  data.currentAction=next;
 }
+
 
 const player=createFighter(0x2674df,0xf6c64e,true);
 player.position.set(0,0,3);scene.add(player);
