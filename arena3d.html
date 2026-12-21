@@ -587,7 +587,26 @@ for(const clip of modelClips){
  player.userData.model=realPlayer;player.userData.mixer=playerMixer;mixers.push(playerMixer);
  player.userData.actions={};
  for(const clip of modelClips)player.userData.actions[clip.name]=playerMixer.clipAction(clip);
- player.userData.currentAction=null;playAnimation(player,'Idle',.01);
+ player.userData.currentAction=null;
+ // Создаём независимые слои анимации
+const findClip=name=>modelClips.find(c=>c.name===name);
+
+const layerClips={
+ blockStart:makeFilteredClip(findClip('Block_Attack'),'BlockStart_Upper',UPPER_BONES),
+ block:makeFilteredClip(findClip('Block'),'Block_Upper',UPPER_BONES),
+ blockHit:makeFilteredClip(findClip('Block_Hit'),'BlockHit_Upper',UPPER_BONES),
+ runLower:makeFilteredClip(findClip('Running_A'),'Run_Lower',LOWER_BONES),
+ idleLower:makeFilteredClip(findClip('Idle'),'Idle_Lower',LOWER_BONES)
+};
+
+player.userData.layerActions={};
+
+for(const [key,clip] of Object.entries(layerClips)){
+ if(clip){
+  player.userData.layerActions[key]=playerMixer.clipAction(clip);
+ }
+}
+ playAnimation(player,'Idle',.01);
 
  for(const b of bots){
   const old=b.mesh.children[0];
