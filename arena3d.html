@@ -262,10 +262,11 @@ if(type==='damage'){
   say('СКОРОСТЬ УВЕЛИЧЕНА! 🏃');
  }
 
- if(type==='sword'){
+if(type==='sword'){
  swordLevel++;
  damage=1+damageLevel+swordLevel*2;
  localStorage.setItem('swordLevel',String(swordLevel));
+ equipSteelSword(player);
  say('СТАЛЬНОЙ МЕЧ УЛУЧШЕН! 🗡️');
 }
 
