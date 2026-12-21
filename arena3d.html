@@ -293,6 +293,7 @@ function attack(){
   const dir=delta.clone().normalize();
   if(d<2.9 && forward.dot(dir)>.05){
    b.hp--;hit=true;
+if(navigator.vibrate) navigator.vibrate(45);
    b.mesh.position.add(dir.multiplyScalar(.55));
    if(b.hp<=0){
     b.alive=false;b.mesh.visible=false;b.respawn=7;
