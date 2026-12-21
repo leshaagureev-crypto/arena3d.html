@@ -104,6 +104,28 @@ canvas{display:block}
 </div>
 <button id="restart">ИГРАТЬ СНОВА</button>
 
+ <div id="shopPanel">
+ <h2>🛒 МАГАЗИН</h2>
+ <div style="text-align:center">Твои монеты: <b id="shopCoins">0</b> 🪙</div>
+
+ <div class="shopItem">
+  <div>⚔️ Урон меча<br><small id="damageLevel">Уровень 0</small></div>
+  <button id="buyDamage">Купить</button>
+ </div>
+
+ <div class="shopItem">
+  <div>❤️ Максимальное здоровье<br><small id="healthLevel">Уровень 0</small></div>
+  <button id="buyHealth">Купить</button>
+ </div>
+
+ <div class="shopItem">
+  <div>🏃 Скорость<br><small id="speedLevel">Уровень 0</small></div>
+  <button id="buySpeed">Купить</button>
+ </div>
+
+ <button id="closeShop">ЗАКРЫТЬ</button>
+</div>
+ 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
