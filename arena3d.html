@@ -1497,10 +1497,35 @@ function animate(){
   attackCooldown=Math.max(0,attackCooldown-dt);
   attackTimer=Math.max(0,attackTimer-dt);
   let inputX=moveX+(keyboard.d?1:0)+(keyboard.arrowright?1:0)-(keyboard.a?1:0)-(keyboard.arrowleft?1:0);
-  let inputY=moveY+(keyboard.s?1:0)+(keyboard.arrowdown?1:0)-(keyboard.w?1:0)-(keyboard.arrowup?1:0);
-  const inputLength=Math.hypot(inputX,inputY);
-  if(inputLength>1){inputX/=inputLength;inputY/=inputLength;}
-  const moving=Math.hypot(inputX,inputY)>.08;
+
+let inputY=moveY+(keyboard.s?1:0)+(keyboard.arrowdown?1:0)-(keyboard.w?1:0)-(keyboard.arrowup?1:0);
+
+const inputLength=Math.hypot(inputX,inputY);
+
+if(inputLength>1){
+ inputX/=inputLength;
+ inputY/=inputLength;
+}
+
+// Направление движения относительно камеры
+const cameraForward=new THREE.Vector3();
+camera.getWorldDirection(cameraForward);
+cameraForward.y=0;
+cameraForward.normalize();
+
+const cameraRight=new THREE.Vector3(
+ cameraForward.z,
+ 0,
+ -cameraForward.x
+);
+
+const worldX=cameraRight.x*inputX-cameraForward.x*inputY;
+const worldZ=cameraRight.z*inputX-cameraForward.z*inputY;
+
+inputX=worldX;
+inputY=worldZ;
+
+const moving=Math.hypot(inputX,inputY)>.08;
   
 if(moving){
    const speed=moveSpeed;
