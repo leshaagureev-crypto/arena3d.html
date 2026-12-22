@@ -373,6 +373,7 @@ buyHealth.addEventListener('click',()=>purchaseUpgrade('health'));
 buySpeed.addEventListener('click',()=>purchaseUpgrade('speed'));
 buySword.addEventListener('click',()=>purchaseUpgrade('sword'));
 buyArmor.addEventListener('click',()=>purchaseUpgrade('armor'));
+document.getElementById('resetUpgrades').addEventListener('click',resetUpgrades);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8eb8d2);
 scene.fog=new THREE.Fog(0x8eb8d2,27,58);
