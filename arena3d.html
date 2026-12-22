@@ -1899,12 +1899,16 @@ for(const b of bots){
   const botSpeed=1.25;
   const dirX=dx/d;
   const dirZ=dz/d;
+  const otherBotMeshes=bots
+ .filter(other=>other.alive && other!==b)
+ .map(other=>other.mesh);
 
   const moved=tryMove(
    b.mesh,
    b.mesh.position.x+dirX*botSpeed*dt,
    b.mesh.position.z+dirZ*botSpeed*dt,
-   .45
+     .45,
+   otherBotMeshes
   );
 
   // Бот упёрся в камень — обходим по касательной
@@ -1927,7 +1931,8 @@ for(const b of bots){
      b.mesh,
      b.mesh.position.x+tx*botSpeed*dt,
      b.mesh.position.z+tz*botSpeed*dt,
-     .45
+     .45,
+     otherBotMeshes
     );
    }
   }
