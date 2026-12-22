@@ -412,11 +412,47 @@ for(let i=0;i<28;i++){
   p.position.set(Math.cos(a)*15.8,1.75,Math.sin(a)*15.8);p.castShadow=true;scene.add(p);
  }
 }
-for(let i=0;i<18;i++){
- const a=i*2.4,r=10+(i%4)*.7;
- const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.42),stone);
- rock.position.set(Math.cos(a)*r,.28,Math.sin(a)*r);rock.scale.y=.65;rock.castShadow=true;scene.add(rock);
-}
+
+const SMALL_ROCK_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/be6e6749c52c4f9d9e74a80bfc3ffa1f.glb';
+
+loader.load(SMALL_ROCK_URL,gltf=>{
+ const rockTemplate=gltf.scene;
+
+ const bounds=new THREE.Box3().setFromObject(rockTemplate);
+ const size=bounds.getSize(new THREE.Vector3());
+ const center=bounds.getCenter(new THREE.Vector3());
+
+ const baseScale=0.65/Math.max(size.y,0.001);
+
+ for(let i=0;i<18;i++){
+  const a=i*2.4;
+  const r=10+(i%4)*0.7;
+
+  const rock=rockTemplate.clone(true);
+  rock.scale.setScalar(baseScale*(0.75+Math.random()*0.5));
+
+  rock.position.set(
+   Math.cos(a)*r-center.x*rock.scale.x,
+   -bounds.min.y*rock.scale.y,
+   Math.sin(a)*r-center.z*rock.scale.z
+  );
+
+  rock.rotation.y=Math.random()*Math.PI*2;
+
+  rock.traverse(o=>{
+   if(o.isMesh){
+    o.castShadow=true;
+    o.receiveShadow=true;
+   }
+  });
+
+  scene.add(rock);
+ }
+ console.log('НОВЫЕ КАМНИ ДОБАВЛЕНЫ!');
+},undefined,error=>{
+ console.error('ОШИБКА ЗАГРУЗКИ КАМНЕЙ:',error);
+});
+
 
 // Станция лечения: зелёная площадка с вращающимся крестом.
 const healStation=new THREE.Group();
