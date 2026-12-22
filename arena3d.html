@@ -1101,9 +1101,25 @@ playSwordClang();
 
      hud();
      say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
-    }else{
-     playAnimation(b.mesh,'Hit',.08);
-    }
+    
+}else{
+ const hitType=Math.random()<.5?'Hit_A':'Hit_B';
+
+ playAnimation(b.mesh,hitType,.08);
+
+ const pushDirection=new THREE.Vector3(
+  Math.sin(player.rotation.y),
+  0,
+  Math.cos(player.rotation.y)
+ );
+
+ const pushPower=hitType==='Hit_A'?.22:.48;
+
+ b.mesh.position.add(
+  pushDirection.multiplyScalar(pushPower)
+ );
+}
+
    }
   }
 
