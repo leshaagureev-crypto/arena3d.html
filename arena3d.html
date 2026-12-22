@@ -1503,8 +1503,6 @@ function swordSparks(position){
  animateDust();
 }
  
-
-function attack(){
 function tryMove(entity,nextX,nextZ,radius,others){
  let canX=true,canZ=true;
 
@@ -1529,7 +1527,8 @@ function tryMove(entity,nextX,nextZ,radius,others){
 
  return canX||canZ;
 }
-
+ 
+function attack(){
  if(gameOver||attackCooldown>0)return;
 
  attackCooldown=.62;
