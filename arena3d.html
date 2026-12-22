@@ -411,7 +411,7 @@ new GLTFLoader().load(BIG_ROCK_URL,gltf=>{
  const center=bounds.getCenter(new THREE.Vector3());
  const size=bounds.getSize(new THREE.Vector3());
 
- const scale=3.0/Math.max(size.x,size.z);
+ const scale=4.0/Math.max(size.x,size.z);
 
  for(let i=0;i<28;i++){
   const a=i/28*Math.PI*2;
