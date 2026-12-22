@@ -222,6 +222,54 @@ canvas{display:block}
 </head>
 <body>
 <div id="game"></div>
+<div id="mainMenu">
+ <div class="menuPanel">
+
+  <div class="menuLogo">⚔ БИТВА ГЕРОЕВ</div>
+  <div class="menuSubtitle">Добро пожаловать на арену!</div>
+
+  <label class="menuLabel" for="heroNickname">
+   ИМЯ ТВОЕГО ГЕРОЯ
+  </label>
+
+  <input
+   id="heroNickname"
+   class="menuInput"
+   maxlength="16"
+   placeholder="Введи имя..."
+  >
+
+  <div class="menuHero">
+   <strong>🔥 СИНИЙ ФЕНИКС</strong>
+   <small>Воин арены · Мастер меча и щита</small>
+  </div>
+
+  <button class="menuButton" id="startGameButton">
+   ⚔ НАЧАТЬ ИГРУ
+  </button>
+
+  <button class="menuButton secondary" id="openSettingsButton">
+   ⚙ НАСТРОЙКИ
+  </button>
+
+  <div id="settingsPanel">
+   <label class="menuLabel" for="graphicsQuality">
+    КАЧЕСТВО ГРАФИКИ
+   </label>
+
+   <select id="graphicsQuality" class="menuSelect">
+    <option value="low">Низкое — для слабых устройств</option>
+    <option value="medium" selected>Среднее</option>
+    <option value="high">Высокое</option>
+   </select>
+
+   <button class="menuButton secondary" id="closeSettingsButton">
+    НАЗАД
+   </button>
+  </div>
+
+ </div>
+</div>
 <div id="topbar">
   <div class="pill">⚔ БИТВА ГЕРОЕВ</div>
   <div class="pill" id="round">АРЕНА · 4 ПРОТИВНИКА</div>
