@@ -364,6 +364,40 @@ const coinsText=document.getElementById('coins');
 const shopButton=document.getElementById('shopButton');
 const shopPanel=document.getElementById('shopPanel');
 const shopCoins=document.getElementById('shopCoins');
+// ===== ГЛАВНОЕ МЕНЮ =====
+
+const mainMenu=document.getElementById('mainMenu');
+const nicknameInput=document.getElementById('heroNickname');
+const startGameButton=document.getElementById('startGameButton');
+const openSettingsButton=document.getElementById('openSettingsButton');
+const closeSettingsButton=document.getElementById('closeSettingsButton');
+const settingsPanel=document.getElementById('settingsPanel');
+
+nicknameInput.value=localStorage.getItem('heroNickname')||'';
+
+openSettingsButton.addEventListener('click',()=>{
+ settingsPanel.style.display='block';
+});
+
+closeSettingsButton.addEventListener('click',()=>{
+ settingsPanel.style.display='none';
+});
+
+startGameButton.addEventListener('click',()=>{
+ const nickname=nicknameInput.value.trim();
+
+ if(!nickname){
+  nicknameInput.focus();
+  nicknameInput.placeholder='Сначала введи имя героя!';
+  return;
+ }
+
+ localStorage.setItem('heroNickname',nickname);
+
+ mainMenu.style.display='none';
+
+ say('ВОИН '+nickname.toUpperCase()+' ВСТУПАЕТ В БОЙ!',2000);
+});
 
 const damageLevelText=document.getElementById('damageLevel');
 const healthLevelText=document.getElementById('healthLevel');
