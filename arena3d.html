@@ -457,7 +457,10 @@ const restartButton=document.getElementById('restart');
 const musicButton=document.getElementById('music');
 const coinsText=document.getElementById('coins');
 const shopButton=document.getElementById('shopButton');
- const inventoryButton=document.getElementById('inventoryButton');
+const shopPanel=document.getElementById('shopPanel');
+const shopCoins=document.getElementById('shopCoins');
+
+const inventoryButton=document.getElementById('inventoryButton');
 const inventoryPanel=document.getElementById('inventoryPanel');
 const closeInventory=document.getElementById('closeInventory');
 
@@ -473,7 +476,6 @@ closeInventory.addEventListener('click',()=>{
  gamePaused=shopPanel.style.display==='block';
  clock.getDelta();
 });
-const shopPanel=document.getElementById('shopPanel');
 const shopCoins=document.getElementById('shopCoins');
 // ===== ГЛАВНОЕ МЕНЮ =====
 let gameStarted=false;
