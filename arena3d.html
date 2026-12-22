@@ -447,6 +447,11 @@ new GLTFLoader().load(SMALL_ROCK_URL,gltf=>{
   });
 
   scene.add(rock);
+  obstacles.push({
+ x:rock.position.x,
+ z:rock.position.z,
+ radius:0.65
+});
  }
  console.log('НОВЫЕ КАМНИ ДОБАВЛЕНЫ!');
 },undefined,error=>{
