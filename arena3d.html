@@ -1692,7 +1692,7 @@ function animate(){
  crossH.position.y=crossV.position.y+.07;
  healCooldown=Math.max(0,healCooldown-dt);
 
- if(!gameOver){
+ if(gameStarted && !gameOver){
   attackCooldown=Math.max(0,attackCooldown-dt);
   attackTimer=Math.max(0,attackTimer-dt);
   let inputX=moveX+(keyboard.d?1:0)+(keyboard.arrowright?1:0)-(keyboard.a?1:0)-(keyboard.arrowleft?1:0);
