@@ -1855,11 +1855,12 @@ if(canMoveZ)player.position.z=nextZ;
 if(moving){
  const targetRotation=Math.atan2(inputX,inputY);
 
- player.rotation.y=THREE.MathUtils.lerp(
-  player.rotation.y,
-  targetRotation,
-  Math.min(1,dt*10)
+ const angleDiff=Math.atan2(
+  Math.sin(targetRotation-player.rotation.y),
+  Math.cos(targetRotation-player.rotation.y)
  );
+
+ player.rotation.y+=angleDiff*Math.min(1,dt*7);
 }
   }
 
