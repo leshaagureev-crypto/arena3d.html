@@ -258,6 +258,35 @@ const items=[
  }
 }
 
+
+function resetUpgrades(){
+ if(!confirm('Сбросить все улучшения?'))return;
+
+ damageLevel=0;
+ healthLevel=0;
+ speedLevel=0;
+ swordLevel=0;
+ armorLevel=0;
+
+ damage=1;
+ maxHealth=100;
+ health=Math.min(health, maxHealth);
+ moveSpeed=5;
+ armorReduction=0;
+
+ localStorage.setItem('damageLevel','0');
+ localStorage.setItem('healthLevel','0');
+ localStorage.setItem('speedLevel','0');
+ localStorage.setItem('swordLevel','0');
+ localStorage.setItem('armorLevel','0');
+
+ hud();
+ updateShop();
+
+ say('ВСЕ УЛУЧШЕНИЯ СБРОШЕНЫ!',1500);
+}
+ 
+ 
 function purchaseUpgrade(type){
  const level =
  type==='damage'?damageLevel:
