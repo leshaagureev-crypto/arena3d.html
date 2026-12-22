@@ -653,6 +653,54 @@ loader.load(TREE_URL,gltf=>{
  console.error('ОШИБКА ЗАГРУЗКИ ДЕРЕВЬЕВ:',error);
 });
 
+
+ // Загружаем шипованный забор вокруг арены.
+const FENCE_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/medieval_labyrinth_-_spiked_fence.glb';
+
+loader.load(FENCE_URL,gltf=>{
+ const fenceTemplate=gltf.scene;
+
+ const bounds=new THREE.Box3().setFromObject(fenceTemplate);
+ const center=bounds.getCenter(new THREE.Vector3());
+ const fenceLength=bounds.getSize(new THREE.Vector3()).z;
+
+ const radius=17.5;
+ const count=Math.round(2*Math.PI*radius/fenceLength);
+
+ for(let i=0;i<count;i++){
+  const segment=new THREE.Group();
+  const model=fenceTemplate.clone(true);
+
+  model.position.x-=center.x;
+  model.position.y-=bounds.min.y;
+  model.position.z-=center.z;
+
+  model.traverse(o=>{
+   if(o.isMesh){
+    o.castShadow=true;
+    o.receiveShadow=true;
+   }
+  });
+
+  segment.add(model);
+
+  const a=i/count*Math.PI*2;
+  segment.position.set(
+   Math.cos(a)*radius,
+   0,
+   Math.sin(a)*radius
+  );
+
+  segment.rotation.y=-a;
+  scene.add(segment);
+ }
+
+ console.log('ШИПОВАННЫЙ ЗАБОР УСТАНОВЛЕН!',count);
+},undefined,error=>{
+ console.error('ОШИБКА ЗАГРУЗКИ ЗАБОРА:',error);
+});
+
+
 // Загружаем именно анимированный GLB из репозитория.
 loader.load(MODEL_URL,gltf=>{
  modelTemplate=gltf.scene;
