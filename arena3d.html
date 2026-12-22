@@ -1879,107 +1879,112 @@ playLayerAnimation(player,'block','upper',false,.15);
    // Не даём площадке лечить повторно до окончания перезарядки.
   }
 
-  for(const b of bots){
-if(d>1.7){
-
- const botSpeed=1.25;
- const dirX=dx/d;
- const dirZ=dz/d;
-
- b.mesh.position.x=THREE.MathUtils.clamp(b.mesh.position.x,-13.2,13.2);
- b.mesh.position.z=THREE.MathUtils.clamp(b.mesh.position.z,-13.2,13.2);
-
- const moved=tryMove(
-  b.mesh,
-  b.mesh.position.x+dirX*botSpeed*dt,
-  b.mesh.position.z+dirZ*botSpeed*dt,
-  .45
- );
-
- // Бот упёрся в камень — обходим по касательной
- if(!moved){
-  // Ближайшее препятствие
-  let obstacle=null,bestD=Infinity;
-  for(const o of obstacles){
-   const od=Math.hypot(b.mesh.position.x-o.x,b.mesh.position.z-o.z);
-   if(od<bestD){bestD=od;obstacle=o;}
+for(const b of bots){
+ if(!b.alive){
+  b.respawn-=dt;
+  if(b.respawn<=0){
+   b.alive=true;b.hp=2;b.cooldown=1.0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;
+   playAnimation(b.mesh,'Idle',.1);say('ПРОТИВНИК ВЕРНУЛСЯ В БОЙ!',900);
   }
-
-  if(obstacle){
-   // С какой стороны препятствие — в ту сторону и не идём
-   const ox=b.mesh.position.x-obstacle.x;
-   const oz=b.mesh.position.z-obstacle.z;
-   const dotT1=-dirZ*ox+dirX*oz;
-
-   const tx=dotT1>0?dirZ:-dirZ;
-   const tz=dotT1>0?-dirX:dirX;
-
-   
-   tryMove(
-    b.mesh,
-    b.mesh.position.x+tx*botSpeed*dt,
-    b.mesh.position.z+tz*botSpeed*dt,
-    .45
-   );
-  } // закрыли if(obstacle)
- } // закрыли if(!moved)
-
- b.mesh.rotation.y=Math.atan2(dx,dz);
-
- if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Running_A){
-  playAnimation(b.mesh,'Run',.2);
+  continue;
  }
 
-} // закрыли if(d>1.7)
-}else if(b.cooldown<=0){
+ b.cooldown-=dt;
 
- b.cooldown=1.2;
+ const dx=player.position.x-b.mesh.position.x;
+ const dz=player.position.z-b.mesh.position.z;
+ const d=Math.hypot(dx,dz);
 
- // Бот замахивается мечом
- playAnimation(b.mesh,'Attack',.08);
+ if(d>1.7){
 
- let incomingDamage=Math.max(
-  1,
-  Math.round(8*(1-armorReduction))
- );
+  const botSpeed=1.25;
+  const dirX=dx/d;
+  const dirZ=dz/d;
 
- if(isBlocking){
-setTimeout(()=>{
- if(isBlocking){
-  shieldFlash(player);
-  playShieldSound();
- }
-},450);
-
-  incomingDamage=Math.max(
-   1,
-   Math.round(incomingDamage*0.25)
+  const moved=tryMove(
+   b.mesh,
+   b.mesh.position.x+dirX*botSpeed*dt,
+   b.mesh.position.z+dirZ*botSpeed*dt,
+   .45
   );
 
-  say('🛡️ БЛОК ЩИТОМ!',650);
+  // Бот упёрся в камень — обходим по касательной
+  if(!moved){
+   let obstacle=null,bestD=Infinity;
+   for(const o of obstacles){
+    const od=Math.hypot(b.mesh.position.x-o.x,b.mesh.position.z-o.z);
+    if(od<bestD){bestD=od;obstacle=o;}
+   }
+
+   if(obstacle){
+    const ox=b.mesh.position.x-obstacle.x;
+    const oz=b.mesh.position.z-obstacle.z;
+    const dotT1=-dirZ*ox+dirX*oz;
+
+    const tx=dotT1>0?dirZ:-dirZ;
+    const tz=dotT1>0?-dirX:dirX;
+
+    tryMove(
+     b.mesh,
+     b.mesh.position.x+tx*botSpeed*dt,
+     b.mesh.position.z+tz*botSpeed*dt,
+     .45
+    );
+   }
+  }
+
+  b.mesh.rotation.y=Math.atan2(dx,dz);
+
+  if(b.mesh.userData.currentAction!==b.mesh.userData.actions?.Running_A){
+   playAnimation(b.mesh,'Run',.2);
+  }
+
+ }else if(b.cooldown<=0){
+
+  b.cooldown=1.2;
+
+  playAnimation(b.mesh,'Attack',.08);
+
+  let incomingDamage=Math.max(
+   1,
+   Math.round(8*(1-armorReduction))
+  );
+
+  if(isBlocking){
+   setTimeout(()=>{
+    if(isBlocking){
+     shieldFlash(player);
+     playShieldSound();
+    }
+   },450);
+
+   incomingDamage=Math.max(
+    1,
+    Math.round(incomingDamage*0.25)
+   );
+
+   say('🛡️ БЛОК ЩИТОМ!',650);
+
+  }else{
+
+   say('ТЕБЯ АТАКУЮТ!',650);
+
+  }
+
+  health=Math.max(0,health-incomingDamage);
+  hud();
+
+  if(health<=0)endGame();
 
  }else{
 
-  say('ТЕБЯ АТАКУЮТ!',650);
+  const action=b.mesh.userData.currentAction;
 
+  if(!action || !action.isRunning()){
+   playAnimation(b.mesh,'Idle',.2);
+  }
  }
-
- health=Math.max(0,health-incomingDamage);
- hud();
-
- if(health<=0)endGame();
-
-}else{
-
- // Не прерываем анимацию удара раньше времени
- const action=b.mesh.userData.currentAction;
-
- if(!action || !action.isRunning()){
-  playAnimation(b.mesh,'Idle',.2);
- }
-}
 } // Закрываем цикл ботов
-
 // Стабильная камера за героем
 const cameraSmooth=Math.min(1,dt*1.5);
 
