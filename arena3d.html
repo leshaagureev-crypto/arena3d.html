@@ -1719,7 +1719,19 @@ async function startMusic(){
 function stopMusic(){musicOn=false;clearTimeout(musicTimer);musicButton.textContent='♫ ВКЛ';musicButton.style.background='#142437e8';}
 musicButton.addEventListener('pointerdown',e=>{e.preventDefault();if(musicOn)stopMusic();else startMusic();});
 
-function endGame(){gameOver=true;say('ТЫ ПРОИГРАЛ. ПОПРОБУЙ ЕЩЁ РАЗ!',0);restartButton.style.display='block';}
+function endGame(){
+ if(gameOver)return;
+
+ gameOver=true;
+
+ playAnimation(player,'Death',.15);
+
+ say('ТЫ ПОГИБ!',0);
+
+ setTimeout(()=>{
+  restartButton.style.display='block';
+ },1800);
+}
 function restart(){
  health=maxHealth;score=0;gameOver=false;attackCooldown=0;attackTimer=0;
  player.position.set(0,0,3);player.rotation.set(0,0,0);playAnimation(player,'Idle',.1);
