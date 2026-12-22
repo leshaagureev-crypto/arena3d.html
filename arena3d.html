@@ -2036,7 +2036,10 @@ for(const b of bots){
   health=Math.max(0,health-incomingDamage);
   hud();
 
-  if(health<=0)endGame();
+ if(health<=0){
+ endGame();
+ break;
+}
 
  }else{
 
