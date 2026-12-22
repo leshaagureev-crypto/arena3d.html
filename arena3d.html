@@ -1406,8 +1406,31 @@ function animate(){
   
 if(moving){
    const speed=moveSpeed;
-   player.position.x+=inputX*speed*dt;
-   player.position.z+=inputY*speed*dt;
+   const nextX=player.position.x+inputX*speed*dt;
+const nextZ=player.position.z+inputY*speed*dt;
+
+const playerRadius=.45;
+let canMoveX=true;
+let canMoveZ=true;
+
+for(const obstacle of obstacles){
+ const dx=nextX-obstacle.x;
+ const dz=player.position.z-obstacle.z;
+
+ if(Math.hypot(dx,dz)<playerRadius+obstacle.radius){
+  canMoveX=false;
+ }
+
+ const dx2=player.position.x-obstacle.x;
+ const dz2=nextZ-obstacle.z;
+
+ if(Math.hypot(dx2,dz2)<playerRadius+obstacle.radius){
+  canMoveZ=false;
+ }
+}
+
+if(canMoveX)player.position.x=nextX;
+if(canMoveZ)player.position.z=nextZ;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
    player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
    player.rotation.y=Math.atan2(inputX,inputY);
