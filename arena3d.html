@@ -1852,8 +1852,14 @@ if(canMoveZ)player.position.z=nextZ;
    const moveForward=
  inputX*cameraForward.x+inputY*cameraForward.z;
 
-if(moveForward>-0.1){
- player.rotation.y=Math.atan2(inputX,inputY);
+if(moving){
+ const targetRotation=Math.atan2(inputX,inputY);
+
+ player.rotation.y=THREE.MathUtils.lerp(
+  player.rotation.y,
+  targetRotation,
+  Math.min(1,dt*10)
+ );
 }
   }
 
