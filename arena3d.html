@@ -1097,7 +1097,29 @@ console.log('СЛОИ АНИМАЦИИ:',player.userData.layerActions);
 console.log('КОЛИЧЕСТВО СЛОЁВ:',Object.keys(player.userData.layerActions).length);
  
  playAnimation(player,'Idle',.01);
+ 
+ // Мягкое расталкивание ботов друг от друга
+for(const a of bots){
+ if(!a.alive)continue;
 
+ for(const c of bots){
+  if(c===a||!c.alive)continue;
+
+  const sx=a.mesh.position.x-c.mesh.position.x;
+  const sz=a.mesh.position.z-c.mesh.position.z;
+  const sd=Math.hypot(sx,sz);
+
+  if(sd>.001&&sd<.9){
+   const push=(.9-sd)*.5;
+
+   a.mesh.position.x+=sx/sd*push;
+   a.mesh.position.z+=sz/sd*push;
+   c.mesh.position.x-=sx/sd*push;
+   c.mesh.position.z-=sz/sd*push;
+  }
+ }
+}
+ const aliveMeshes=bots.filter(o=>o.alive).map(o=>o.mesh);
  for(const b of bots){
   const old=b.mesh.children[0];
   b.mesh.remove(old);
@@ -1483,18 +1505,28 @@ function swordSparks(position){
  
 
 function attack(){
-function tryMove(entity,nextX,nextZ,radius){
+function tryMove(entity,nextX,nextZ,radius,others){
  let canX=true,canZ=true;
 
+ // Камни и станция лечения
  for(const obstacle of obstacles){
   if(Math.hypot(nextX-obstacle.x,entity.position.z-obstacle.z)<radius+obstacle.radius)canX=false;
   if(Math.hypot(entity.position.x-obstacle.x,nextZ-obstacle.z)<radius+obstacle.radius)canZ=false;
  }
 
+ // Другие живые сущности (боты не должны слипаться)
+ if(others){
+  for(const other of others){
+   if(other===entity)continue;
+
+   if(Math.hypot(nextX-other.position.x,entity.position.z-other.position.z)<radius*2)canX=false;
+   if(Math.hypot(entity.position.x-other.position.x,nextZ-other.position.z)<radius*2)canZ=false;
+  }
+ }
+
  if(canX)entity.position.x=nextX;
  if(canZ)entity.position.z=nextZ;
 
- // Вернём true, если удалось сдвинуться хотя бы по одной оси
  return canX||canZ;
 }
 
