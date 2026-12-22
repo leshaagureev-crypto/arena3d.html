@@ -1914,14 +1914,15 @@ if(d>1.7){
    const tx=dotT1>0?dirZ:-dirZ;
    const tz=dotT1>0?-dirX:dirX;
 
+   
    tryMove(
     b.mesh,
     b.mesh.position.x+tx*botSpeed*dt,
     b.mesh.position.z+tz*botSpeed*dt,
     .45
    );
-  }
- }
+  } // закрыли if(obstacle)
+ } // закрыли if(!moved)
 
  b.mesh.rotation.y=Math.atan2(dx,dz);
 
@@ -1929,9 +1930,7 @@ if(d>1.7){
   playAnimation(b.mesh,'Run',.2);
  }
 
-}
-
-
+} // закрыли if(d>1.7)
 }else if(b.cooldown<=0){
 
  b.cooldown=1.2;
