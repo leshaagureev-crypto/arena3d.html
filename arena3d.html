@@ -404,63 +404,71 @@ ring.rotation.x=Math.PI/2;ring.position.y=.07;ring.visible=false;scene.add(ring)
 
 const BIG_ROCK_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/100d39707cbf4470af6ba0aad1fef88e.glb';
 
-new GLTFLoader().load(BIG_ROCK_URL,gltf=>{
- const rockTemplate=gltf.scene;
+const BIG_ROCK_URL_2='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/b295e595f26d4a8fa69b5834cbe07931.glb';
 
- const bounds=new THREE.Box3().setFromObject(rockTemplate);
+const bigRockLoader=new GLTFLoader();
+
+let bigRockModels=[];
+
+function prepareBigRock(gltf){
+ const template=gltf.scene;
+ const bounds=new THREE.Box3().setFromObject(template);
  const center=bounds.getCenter(new THREE.Vector3());
  const size=bounds.getSize(new THREE.Vector3());
 
  const scale=4.0/Math.max(size.x,size.z);
 
- for(let i=0;i<21;i++){
-  const a=i/28*Math.PI*2;
+ template.scale.setScalar(scale);
+ template.position.set(
+  -center.x*scale,
+  -bounds.min.y*scale,
+  -center.z*scale
+ );
 
-  const segment=new THREE.Group();
-  const rock=rockTemplate.clone(true);
+ bigRockModels.push(template);
 
-  rock.scale.setScalar(scale);
+ if(bigRockModels.length===2){
+  for(let i=0;i<21;i++){
+   const a=i/21*Math.PI*2;
 
-rock.position.set(
- -center.x*scale,
- 0,
- -center.z*scale
-);
+   const segment=new THREE.Group();
 
-rock.updateMatrixWorld(true);
+   const source=bigRockModels[i%3===0?1:0];
+   const rock=source.clone(true);
 
-const rockBounds=new THREE.Box3().setFromObject(rock);
-rock.position.y-=rockBounds.min.y;
+   rock.rotation.x=(Math.random()-.5)*.7;
+   rock.rotation.z=(Math.random()-.5)*.35;
 
-  rock.traverse(o=>{
-   if(o.isMesh){
-    o.castShadow=true;
-    o.receiveShadow=true;
-   }
-  });
+   rock.traverse(o=>{
+    if(o.isMesh){
+     o.castShadow=true;
+     o.receiveShadow=true;
+    }
+   });
 
-  segment.add(rock);
+   segment.add(rock);
 
-  segment.position.set(
- Math.cos(a)*14.2,
- -1.4,
- Math.sin(a)*14.2
-);
+   segment.position.set(
+    Math.cos(a)*14.2,
+    -1.4,
+    Math.sin(a)*14.2
+   );
 
-  segment.rotation.y=-a;
+   segment.rotation.y=-a;
+   scene.add(segment);
+  }
 
-// Случайный наклон большого камня
-rock.rotation.x=(Math.random()-.5)*0.7;
-rock.rotation.z=(Math.random()-.5)*0.35;
-
-scene.add(segment);
+  console.log('21 БОЛЬШИХ КАМНЕЙ ДВУХ ВИДОВ УСТАНОВЛЕНЫ!');
  }
+}
 
- console.log('БОЛЬШИЕ КАМНИ УСТАНОВЛЕНЫ!');
-},undefined,error=>{
- console.error('ОШИБКА ЗАГРУЗКИ БОЛЬШИХ КАМНЕЙ:',error);
+bigRockLoader.load(BIG_ROCK_URL,prepareBigRock,undefined,error=>{
+ console.error('ОШИБКА ПЕРВОЙ МОДЕЛИ КАМНЯ:',error);
 });
 
+bigRockLoader.load(BIG_ROCK_URL_2,prepareBigRock,undefined,error=>{
+ console.error('ОШИБКА ВТОРОЙ МОДЕЛИ КАМНЯ:',error);
+});
 
 const SMALL_ROCK_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/be6e6749c52c4f9d9e74a80bfc3ffa1f.glb';
 
