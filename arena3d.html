@@ -420,11 +420,17 @@ new GLTFLoader().load(BIG_ROCK_URL,gltf=>{
   const rock=rockTemplate.clone(true);
 
   rock.scale.setScalar(scale);
-  rock.position.set(
-   -center.x*scale,
-   -bounds.min.y*scale,
-   -center.z*scale
-  );
+
+rock.position.set(
+ -center.x*scale,
+ 0,
+ -center.z*scale
+);
+
+rock.updateMatrixWorld(true);
+
+const rockBounds=new THREE.Box3().setFromObject(rock);
+rock.position.y-=rockBounds.min.y;
 
   rock.traverse(o=>{
    if(o.isMesh){
