@@ -1514,9 +1514,9 @@ cameraForward.y=0;
 cameraForward.normalize();
 
 const cameraRight=new THREE.Vector3(
- cameraForward.z,
+ -cameraForward.z,
  0,
- -cameraForward.x
+ cameraForward.x
 );
 
 const worldX=cameraRight.x*inputX-cameraForward.x*inputY;
