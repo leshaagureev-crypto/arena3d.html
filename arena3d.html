@@ -400,7 +400,7 @@ floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 const outer=new THREE.Mesh(new THREE.CircleGeometry(25,72),mat(0x82966b));
 outer.rotation.x=-Math.PI/2;outer.position.y=-.035;outer.receiveShadow=true;scene.add(outer);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(13.2,.16,10,90),gold);
-ring.rotation.x=Math.PI/2;ring.position.y=.07;scene.add(ring);
+ring.rotation.x=Math.PI/2;ring.position.y=.07;ring.visible=false;scene.add(ring);
 
 const BIG_ROCK_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/100d39707cbf4470af6ba0aad1fef88e.glb';
 
