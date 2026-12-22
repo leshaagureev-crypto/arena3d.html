@@ -1826,6 +1826,23 @@ for(const obstacle of obstacles){
  }
 }
 
+// Проверка столкновения с живыми ботами
+for(const b of bots){
+ if(!b.alive)continue;
+
+ const botX=b.mesh.position.x;
+ const botZ=b.mesh.position.z;
+ const minDistance=playerRadius+.45;
+
+ if(Math.hypot(nextX-botX,player.position.z-botZ)<minDistance){
+  canMoveX=false;
+ }
+
+ if(Math.hypot(player.position.x-botX,nextZ-botZ)<minDistance){
+  canMoveZ=false;
+ }
+}
+
 if(canMoveX)player.position.x=nextX;
 if(canMoveZ)player.position.z=nextZ;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
