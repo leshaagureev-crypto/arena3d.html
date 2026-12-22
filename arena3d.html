@@ -450,17 +450,6 @@ new GLTFLoader().load(BIG_ROCK_URL,gltf=>{
  console.error('ОШИБКА ЗАГРУЗКИ БОЛЬШИХ КАМНЕЙ:',error);
 });
 
-// Оставляем старые колонны
-for(let i=0;i<7;i++){
- const a=i/7*Math.PI*2;
- const p=new THREE.Mesh(
-  new THREE.CylinderGeometry(.38,.5,2.5,8),
-  stone
- );
- p.position.set(Math.cos(a)*15.8,1.75,Math.sin(a)*15.8);
- p.castShadow=true;
- scene.add(p);
-}
 
 const SMALL_ROCK_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/be6e6749c52c4f9d9e74a80bfc3ffa1f.glb';
 
