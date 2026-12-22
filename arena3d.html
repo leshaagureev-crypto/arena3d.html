@@ -108,6 +108,116 @@ canvas{display:block}
  margin-top:14px;
  background:#52677c;
 }
+/* ===== ГЛАВНОЕ ИГРОВОЕ МЕНЮ ===== */
+#mainMenu{
+ position:fixed;
+ inset:0;
+ z-index:20;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ background:linear-gradient(145deg,#071525f5,#172c42f2);
+}
+
+.menuPanel{
+ width:min(420px,100%);
+ padding:25px 20px;
+ border:1px solid #d6ad5b;
+ border-radius:20px;
+ background:linear-gradient(160deg,#203b55,#101e30);
+ box-shadow:0 10px 45px #000b;
+ text-align:center;
+}
+
+.menuLogo{
+ font-size:29px;
+ font-weight:900;
+ color:#ffd36b;
+ text-shadow:0 3px 12px #000;
+}
+
+.menuSubtitle{
+ margin:8px 0 22px;
+ color:#b9c9d8;
+ font-size:13px;
+}
+
+.menuLabel{
+ display:block;
+ text-align:left;
+ margin:14px 0 6px;
+ font-size:12px;
+ font-weight:bold;
+ color:#d9e7f3;
+}
+
+.menuInput,.menuSelect{
+ width:100%;
+ padding:13px;
+ border-radius:10px;
+ border:1px solid #71869b;
+ background:#102338;
+ color:white;
+ font-size:16px;
+ outline:none;
+}
+
+.menuButton{
+ width:100%;
+ padding:14px;
+ margin-top:12px;
+ border:0;
+ border-radius:11px;
+ background:linear-gradient(135deg,#f5c45c,#bd7925);
+ color:#172536;
+ font-size:16px;
+ font-weight:900;
+}
+
+.menuButton.secondary{
+ background:#405a72;
+ color:white;
+}
+
+.menuHero{
+ margin:17px 0;
+ padding:15px;
+ border:1px solid #6c91b4;
+ border-radius:13px;
+ background:#ffffff0c;
+}
+
+.menuHero strong{
+ display:block;
+ color:#80d9ff;
+ font-size:18px;
+ margin-bottom:5px;
+}
+
+.menuHero small{
+ color:#c1d0df;
+}
+
+#settingsPanel{
+ display:none;
+ margin-top:15px;
+ padding:14px;
+ border-radius:12px;
+ background:#091827;
+ text-align:left;
+}
+
+@media(max-height:650px){
+ .menuPanel{
+  padding:15px;
+  max-height:95vh;
+  overflow-y:auto;
+ }
+ .menuSubtitle{margin:5px 0 12px}
+ .menuHero{margin:10px 0;padding:10px}
+ .menuButton{padding:11px;margin-top:8px}
+}
 </style>
 </head>
 <body>
