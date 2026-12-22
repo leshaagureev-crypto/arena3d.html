@@ -1711,8 +1711,11 @@ setTimeout(()=>{
 // Стабильная камера за героем
 const cameraSmooth=Math.min(1,dt*3);
 
-const targetCameraX=player.position.x;
-const targetCameraZ=player.position.z+cameraDistance;
+const targetCameraX=
+ player.position.x-Math.sin(player.rotation.y)*cameraDistance;
+
+const targetCameraZ=
+ player.position.z-Math.cos(player.rotation.y)*cameraDistance;
 const targetCameraY=4+cameraDistance*.65;
 
 camera.position.x+=
