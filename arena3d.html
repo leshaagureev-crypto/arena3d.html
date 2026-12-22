@@ -838,6 +838,7 @@ function getChestPosition(actor){
 
 
 
+
 function playSwordClang(){
  const ctx=window.audioCtx||(window.audioCtx=new (window.AudioContext||window.webkitAudioContext)());
 
@@ -845,67 +846,55 @@ function playSwordClang(){
 
  const now=ctx.currentTime;
 
- // Короткий металлический звон
- const frequencies=[420,680,1120,1780];
+ // Резкий металлический удар
+ const frequencies=[520,790,1260,2100];
 
- frequencies.forEach((frequency,i)=>{
+ frequencies.forEach((freq,i)=>{
   const osc=ctx.createOscillator();
   const gain=ctx.createGain();
 
-  osc.type='sine';
-  osc.frequency.setValueAtTime(frequency,now);
-  osc.frequency.exponentialRampToValueAtTime(
-   frequency*.72,
-   now+.32
-  );
+  osc.type='triangle';
+  osc.frequency.setValueAtTime(freq,now);
+  osc.frequency.exponentialRampToValueAtTime(freq*.92,now+.16);
 
   gain.gain.setValueAtTime(.0001,now);
-  gain.gain.linearRampToValueAtTime(
-   .16/(i+1),
-   now+.008
-  );
-  gain.gain.exponentialRampToValueAtTime(
-   .0001,
-   now+.38
-  );
+  gain.gain.linearRampToValueAtTime(.22/(i+1),now+.004);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+.22);
 
   osc.connect(gain);
   gain.connect(ctx.destination);
 
   osc.start(now);
-  osc.stop(now+.4);
+  osc.stop(now+.23);
  });
 
  // Короткий металлический скрежет
- const buffer=ctx.createBuffer(
-  1,
-  Math.floor(ctx.sampleRate*.09),
-  ctx.sampleRate
- );
-
+ const length=Math.floor(ctx.sampleRate*.07);
+ const buffer=ctx.createBuffer(1,length,ctx.sampleRate);
  const data=buffer.getChannelData(0);
 
- for(let i=0;i<data.length;i++){
-  data[i]=(Math.random()*2-1)*(1-i/data.length);
+ for(let i=0;i<length;i++){
+  data[i]=(Math.random()*2-1)*(1-i/length);
  }
 
  const noise=ctx.createBufferSource();
  const filter=ctx.createBiquadFilter();
- const noiseGain=ctx.createGain();
+ const gain=ctx.createGain();
 
  noise.buffer=buffer;
  filter.type='highpass';
- filter.frequency.value=1800;
+ filter.frequency.value=2500;
 
- noiseGain.gain.setValueAtTime(.12,now);
- noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.09);
+ gain.gain.setValueAtTime(.18,now);
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.07);
 
  noise.connect(filter);
- filter.connect(noiseGain);
- noiseGain.connect(ctx.destination);
+ filter.connect(gain);
+ gain.connect(ctx.destination);
 
  noise.start(now);
 }
+
 
  
  
