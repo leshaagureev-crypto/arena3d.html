@@ -496,7 +496,14 @@ function prepareBigRock(gltf){
    );
 
    segment.rotation.y=-a;
-   scene.add(segment);
+scene.add(segment);
+
+// Коллизия большого камня
+obstacles.push({
+ x:segment.position.x,
+ z:segment.position.z,
+ radius:1.7
+});
   }
 
   console.log('21 БОЛЬШИХ КАМНЕЙ ДВУХ ВИДОВ УСТАНОВЛЕНЫ!');
