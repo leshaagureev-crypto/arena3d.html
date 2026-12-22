@@ -448,7 +448,12 @@ rock.position.y-=rockBounds.min.y;
 );
 
   segment.rotation.y=-a;
-  scene.add(segment);
+
+// Случайный наклон большого камня
+rock.rotation.x=(Math.random()-.5)*0.7;
+rock.rotation.z=(Math.random()-.5)*0.35;
+
+scene.add(segment);
  }
 
  console.log('БОЛЬШИЕ КАМНИ УСТАНОВЛЕНЫ!');
