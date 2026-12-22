@@ -415,7 +415,7 @@ for(let i=0;i<28;i++){
 
 const SMALL_ROCK_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/be6e6749c52c4f9d9e74a80bfc3ffa1f.glb';
 
-loader.load(SMALL_ROCK_URL,gltf=>{
+new GLTFLoader().load(SMALL_ROCK_URL,gltf=>{
  const rockTemplate=gltf.scene;
 
  const bounds=new THREE.Box3().setFromObject(rockTemplate);
