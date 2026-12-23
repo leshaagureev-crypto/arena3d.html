@@ -1211,7 +1211,15 @@ for(let i=0;i<4;i++){
  const bot=createFighter(botPalette[i][0],botPalette[i][1]);
  const spawn=new THREE.Vector3(Math.cos(a)*7,0,Math.sin(a)*7-1);
  bot.position.copy(spawn);scene.add(bot);
- bots.push({mesh:bot,hp:20,alive:true,cooldown:.8,respawn:0,spawn});
+ bots.push({
+ mesh:bot,
+ hp:20,
+ alive:true,
+ cooldown:.8,
+ respawn:0,
+ spawn,
+ stunTimer:0
+});
 }
 
 // Загружаем деревья вокруг арены.
