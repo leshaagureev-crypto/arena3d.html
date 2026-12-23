@@ -2249,7 +2249,7 @@ if(currentComboStep!==3){
   ];
 
   playBotAction(b.mesh,reaction,false,.1);
-  // Физическое отступление при уклонении
+  // Физическое отступление при 
 if(reaction==='Dodge_Backward'){
  const backDirection=new THREE.Vector3(
   -Math.sin(b.mesh.rotation.y),
@@ -2258,8 +2258,10 @@ if(reaction==='Dodge_Backward'){
  );
 
  b.mesh.position.add(
-  backDirection.multiplyScalar(.8)
+  backDirection.multiplyScalar(1.5)
  );
+
+ b.stunTimer=Math.max(b.stunTimer,.8);
 }
 
   const reactionAction=b.mesh.userData.actions[reaction];
