@@ -1198,7 +1198,7 @@ for(let i=0;i<4;i++){
  const bot=createFighter(botPalette[i][0],botPalette[i][1]);
  const spawn=new THREE.Vector3(Math.cos(a)*7,0,Math.sin(a)*7-1);
  bot.position.copy(spawn);scene.add(bot);
- bots.push({mesh:bot,hp:5,alive:true,cooldown:.8,respawn:0,spawn});
+ bots.push({mesh:bot,hp:20,alive:true,cooldown:.8,respawn:0,spawn});
 }
 
 // Загружаем деревья вокруг арены.
@@ -2057,7 +2057,7 @@ function endGame(){
 function restart(){
  health=maxHealth;score=0;gameOver=false;attackCooldown=0;attackTimer=0;comboStep=0;comboTimer=0;
  player.position.set(0,0,3);player.rotation.set(0,0,0);playAnimation(player,'Idle',.1);
- bots.forEach((b,i)=>{b.hp=5;b.alive=true;b.cooldown=.8;b.respawn=0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;playAnimation(b.mesh,'Idle',.1);});
+ bots.forEach((b,i)=>{b.hp=20;b.alive=true;b.cooldown=.8;b.respawn=0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;playAnimation(b.mesh,'Idle',.1);});
  healCooldown=0;hud();restartButton.style.display='none';say('НОВЫЙ БОЙ! УДАЧИ!',1600);
 }
 restartButton.addEventListener('click',restart);
