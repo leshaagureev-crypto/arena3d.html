@@ -2458,6 +2458,11 @@ cameraTouchArea.addEventListener('pointermove',e=>{
  cameraTouchX=e.clientX;
  cameraTouchY=e.clientY;
 
+cameraAngle=THREE.MathUtils.clamp(
+ cameraAngle-dx*.006,
+ -0.55,
+ 0.55
+);
 cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
 });
 
