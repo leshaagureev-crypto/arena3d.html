@@ -2176,6 +2176,9 @@ if(currentComboStep===1){
  b.stunTimer=1.2;
 }
 
+// Переключаем бота на анимацию получения удара
+playAnimation(b.mesh,'Hit',.1);
+
     if(b.hp<=0){
      if(navigator.vibrate)navigator.vibrate([70,35,110]);
 
