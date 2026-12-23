@@ -1801,7 +1801,7 @@ playerState='Attack';
 
    if(d<2.9 && forward.dot(dir)>.05){
     hit=true;
-    b.hp-=damage;
+    b.hp-=damage*attackPowerMultiplier;
 
     hitFlash(b.mesh);
 swordSparks(getChestPosition(b.mesh));
@@ -1809,7 +1809,9 @@ playSwordClang();
     
     if(navigator.vibrate)navigator.vibrate(45);
 
-    b.mesh.position.add(dir.multiplyScalar(.55));
+    b.mesh.position.add(
+ dir.multiplyScalar(currentComboStep===3?1.5:currentComboStep===2?.8:.55)
+);
 
     if(b.hp<=0){
      if(navigator.vibrate)navigator.vibrate([70,35,110]);
