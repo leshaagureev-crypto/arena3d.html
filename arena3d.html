@@ -1513,7 +1513,6 @@ for(const a of bots){
 
 let health=maxHealth,score=0,coins=Number(localStorage.getItem('heroCoins')||0),gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
 let playerState='Idle',playerAttackAction=null;
-let playerHitTimer=0;
 coinsText.textContent='🪙 '+coins;
 
 // Управление на компьютере: WASD и стрелки.
@@ -2558,11 +2557,6 @@ if(!gamePaused){
 
  if(gameStarted && !gameOver && !gamePaused){
   attackCooldown=Math.max(0,attackCooldown-dt);
-  playerHitTimer=Math.max(0,playerHitTimer-dt);
-
-if(playerHitTimer<=0 && playerState==='Hit'){
- playerState='Recover';
-}
   comboTimer=Math.max(0,comboTimer-dt);
 
 if(comboTimer===0){
@@ -2886,6 +2880,22 @@ if(b.stunTimer>0){
   :0.6;
 
  playAnimation(player,'Hit',.08);
+
+setTimeout(()=>{
+ if(gameOver || !gameStarted)return;
+
+ const movingNow=
+  Math.hypot(moveX,moveY)>.08 ||
+  keyboard.w || keyboard.a ||
+  keyboard.s || keyboard.d ||
+  keyboard.arrowup || keyboard.arrowdown ||
+  keyboard.arrowleft || keyboard.arrowright;
+
+ if(playerState!=='Block' && playerState!=='BlockRun'){
+  playAnimation(player,movingNow?'Run':'Idle',.12);
+  playerState=movingNow?'Run':'Idle';
+ }
+},300);
 }
 
   health=Math.max(0,health-incomingDamage);
