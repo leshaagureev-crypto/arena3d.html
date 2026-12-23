@@ -1146,7 +1146,8 @@ function playAnimation(actor,kind,fade=.18){
  next.fadeIn(fade).play();
 
  data.currentAction=next;
-console.log('РЕАКЦИЯ БОТА:',clipName);
+if(clipName==='Hit_A'||clipName==='Hit_B'||clipName==='Dodge_Backward'){
+ say('АНИМАЦИЯ: '+clipName,700);
 }
 
  function playBotAction(actor,clipName,loop=false,fade=.12){
