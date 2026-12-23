@@ -629,6 +629,19 @@ function addInventoryItem(name,icon){
  return true;
 }
 
+deleteItemButton.addEventListener('click',()=>{
+ if(selectedInventoryIndex===null)return;
+
+ inventoryItems.splice(selectedInventoryIndex,1);
+
+ saveInventory();
+ renderInventory();
+
+ selectedInventoryIndex=null;
+ deleteItemButton.style.display='none';
+
+ say('ПРЕДМЕТ УДАЛЁН!',1200);
+});
 
 function updateShop(){
  shopCoins.textContent=coins;
