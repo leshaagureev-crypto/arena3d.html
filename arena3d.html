@@ -2595,10 +2595,7 @@ const cameraRight=new THREE.Vector3(
  0,
  cameraForward.x
 );
-// Поворот героя по горизонтали
-if(Math.abs(inputX)>.15){
- player.rotation.y-=inputX*dt*2.5;
-}
+
 const worldX=cameraRight.x*inputX-cameraForward.x*inputY;
 const worldZ=cameraRight.z*inputX-cameraForward.z*inputY;
 
@@ -2653,7 +2650,7 @@ if(canMoveX)player.position.x=nextX;
 if(canMoveZ)player.position.z=nextZ;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
    player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
-  if(moving){
+ if(moving){
  const targetRotation=Math.atan2(inputX,inputY);
 
  const angleDiff=Math.atan2(
