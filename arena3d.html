@@ -1742,58 +1742,62 @@ b.mesh.position.z+=dir.z*force;
   }
  }
 
- // Визуальная полукруглая волна
+// Визуальная полукруглая волна
 const geometry=new THREE.RingGeometry(
-  .15,.35,48,1,0,Math.PI
+ .15,.35,48,1,0,Math.PI
 );
 
 const material=new THREE.MeshBasicMaterial({
-  color:0xff6500,
-  transparent:true,
-  opacity:1,
-  side:THREE.DoubleSide,
-  depthWrite:false,
-  depthTest:false
+ color:0xff6500,
+ transparent:true,
+ opacity:1,
+ side:THREE.DoubleSide,
+ depthWrite:false,
+ depthTest:false
 });
 
- const ring=new THREE.Mesh(geometry,material);
+const ring=new THREE.Mesh(geometry,material);
 
-ring.rotation.set(
-  -Math.PI/2,
-  0,
-  0
+// Поворачиваем дугу по направлению героя
+const waveYaw=Math.atan2(
+ -direction.x,
+ -direction.z
 );
 
- ring.position.copy(position);
-ring.position.y+=.05;
+ring.rotation.set(-Math.PI/2,waveYaw,0);
+
+// Начало волны прямо у ног героя
+ring.position.copy(player.position);
+ring.position.y+=.08;
+
 ring.scale.set(.5,.5,.5);
 ring.renderOrder=999;
 
 scene.add(ring);
- let life=0;
- const duration=.45;
+
+let life=0;
+const duration=.45;
 
 function animateWave(){
-  life+=.016;
-  const progress=Math.min(life/duration,1);
-  const scale=.5+progress*12;
+ life+=.016;
 
-  ring.scale.set(scale,scale,scale);
+ const progress=Math.min(life/duration,1);
+ const scale=.5+progress*12;
 
-  ring.position.x+=direction.x*.12;
-ring.position.z+=direction.z*.12;
-ring.position.y+=.035;
+ ring.scale.set(scale,scale,scale);
 
-  material.opacity=.95*(1-progress);
+ material.opacity=.95*(1-progress);
 
-  if(progress<1){
-   requestAnimationFrame(animateWave);
-  }else{
-   scene.remove(ring);
-   geometry.dispose();
-   material.dispose();
-  }
+ if(progress<1){
+  requestAnimationFrame(animateWave);
+ }else{
+  scene.remove(ring);
+  geometry.dispose();
+  material.dispose();
+ }
 }
+
+animateWave();
 
  animateWave();
 }
