@@ -1181,28 +1181,62 @@ if(
 }
 }
 
- function knockDownBot(b){
+
+function knockDownBot(b){
  if(!b.alive || b.knockedDown)return;
+
+ const variants=[
+  {
+   down:'Lie_Down',
+   idle:'Lie_Idle',
+   up:'Lie_StandUp'
+  },
+  {
+   down:'Sit_Floor_Down',
+   idle:'Sit_Floor_Idle',
+   up:'Sit_Floor_StandUp'
+  }
+ ].filter(v=>
+  b.mesh.userData.actions[v.down] &&
+  b.mesh.userData.actions[v.idle] &&
+  b.mesh.userData.actions[v.up]
+ );
+
+ if(!variants.length)return;
+
+ let choices=variants.filter(
+  v=>v.down!==b.lastKnockdownDown
+ );
+
+ if(!choices.length)choices=variants;
+
+ const chosen=choices[
+  Math.floor(Math.random()*choices.length)
+ ];
+
+ b.lastKnockdownDown=chosen.down;
+ b.knockdownIdle=chosen.idle;
+ b.knockdownUp=chosen.up;
 
  b.knockedDown=true;
  b.standingUp=false;
  b.knockdownTimer=-1;
  b.stunTimer=0;
 
- playBotAction(b.mesh,'Lie_Down',false,.1);
+ playBotAction(b.mesh,chosen.down,false,.1);
 
- const action=b.mesh.userData.actions['Lie_Down'];
+ const action=b.mesh.userData.actions[chosen.down];
 
- if(action){
-  const duration=action.getClip().duration;
+ const duration=action.getClip().duration;
 
-  setTimeout(()=>{
-   if(!b.alive || !b.knockedDown)return;
+ setTimeout(()=>{
+  if(!b.alive || !b.knockedDown)return;
 
-   playBotAction(b.mesh,'Lie_Idle',true,.12);
-   b.knockdownTimer=1.5;
-  },duration*1000);
- }
+  playBotAction(b.mesh,b.knockdownIdle,true,.12);
+  b.knockdownTimer=1.5;
+ },duration*1000);
+}
+
 }
  
  // ===== УПРАВЛЕНИЕ СЛОЯМИ АНИМАЦИИ =====
@@ -1493,7 +1527,11 @@ let playerState='Idle',playerAttackAction=null;
 coinsText.textContent='🪙 '+coins;
 
 // Управление на компьютере: WASD и стрелки.
-const keyboard={w:false,a:false,s:false,d:false,arrowup:false,arrowleft:false,arrowdown:false,arrowright:false};
+const keyboard={
+ w:false,a:false,s:false,d:false,
+ ф:false,ц:false,в:false,ы:false,
+ arrowup:false,arrowleft:false,arrowdown:false,arrowright:false
+};
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(Object.prototype.hasOwnProperty.call(keyboard,k)){keyboard[k]=true;e.preventDefault();}
@@ -2537,9 +2575,9 @@ if(comboTimer===0){
  comboStep=0;
 }
   attackTimer=Math.max(0,attackTimer-dt);
-  let inputX=moveX+(keyboard.d?1:0)+(keyboard.arrowright?1:0)-(keyboard.a?1:0)-(keyboard.arrowleft?1:0);
+ let inputX=moveX+(keyboard.d?1:0)+(keyboard.arrowright?1:0)+(keyboard.в?1:0)-(keyboard.a?1:0)-(keyboard.arrowleft?1:0)-(keyboard.ф?1:0);
 
-let inputY=moveY+(keyboard.s?1:0)+(keyboard.arrowdown?1:0)-(keyboard.w?1:0)-(keyboard.arrowup?1:0);
+let inputY=moveY+(keyboard.s?1:0)+(keyboard.arrowdown?1:0)+(keyboard.ы?1:0)-(keyboard.w?1:0)-(keyboard.arrowup?1:0)-(keyboard.ц?1:0);
 
 const inputLength=Math.hypot(inputX,inputY);
 
@@ -2731,20 +2769,20 @@ b.mesh.visible=true;
   }
 
   // Время лежания закончилось — начинаем вставать
-  if(b.knockdownTimer<=0 && !b.standingUp){
-   b.standingUp=true;
+ if(b.knockdownTimer<=0 && !b.standingUp){
+ b.standingUp=true;
 
-   playBotAction(b.mesh,'Lie_StandUp',false,.12);
+ playBotAction(b.mesh,b.knockdownUp,false,.12);
 
-const standAction=b.mesh.userData.actions['Lie_StandUp'];
+ const standAction=b.mesh.userData.actions[b.knockdownUp];
 
-if(standAction){
- standAction.timeScale=2;
- b.knockdownTimer=standAction.getClip().duration/2;
-}else{
- b.knockdownTimer=0;
+ if(standAction){
+  standAction.timeScale=2;
+  b.knockdownTimer=standAction.getClip().duration/2;
+ }else{
+  b.knockdownTimer=0;
+ }
 }
-  }
 
   // Анимация подъёма закончилась
   else if(b.knockdownTimer<=0 && b.standingUp){
