@@ -1776,6 +1776,11 @@ scene.add(ring);
   const scale=.5+progress*12;
 
   ring.scale.set(scale,scale,scale);
+  ring.position.add(
+ direction.clone().multiplyScalar(dt*12)
+);
+
+ring.position.y+=dt*3;
   material.opacity=.95*(1-progress);
 
   if(progress<1){
