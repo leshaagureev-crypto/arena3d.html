@@ -2260,7 +2260,11 @@ for(const b of bots){
  }
 } // Закрываем цикл ботов
 // Стабильная камера за героем
-const cameraSmooth=Math.min(1,dt*1.5);
+const cameraSmooth=cameraInitialized
+ ? Math.min(1,dt*1.5)
+ : 1;
+
+cameraInitialized=true;
 
 const targetCameraX=
  player.position.x-Math.sin(player.rotation.y)*cameraDistance;
