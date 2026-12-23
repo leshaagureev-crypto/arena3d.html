@@ -2075,11 +2075,7 @@ comboTimer=1.3;
 swordSparks(getChestPosition(b.mesh));
 if(currentComboStep===3){
  swordSparks(getChestPosition(b.mesh));
-const waveDirection=new THREE.Vector3(
- forward.x,
- 0,
- forward.z
-).normalize();
+const waveDirection=forward.clone().negate().normalize();
 
 const waveOrigin=player.position.clone()
  .add(waveDirection.clone().multiplyScalar(.8));
