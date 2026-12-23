@@ -2913,7 +2913,7 @@ const cameraSmooth=cameraInitialized
 cameraInitialized=true;
 
 // Камера вращается вокруг героя от движения пальца
-const cameraRotation=player.rotation.y;
+const cameraRotation=player.rotation.y+cameraAngle;
 
 const horizontalDistance=
  cameraDistance*Math.cos(cameraPitch);
