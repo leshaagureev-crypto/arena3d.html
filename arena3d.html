@@ -569,7 +569,26 @@ const upgradeCosts={
 function upgradeCost(type,level){
  return upgradeCosts[type][level]||null;
 }
+function saveInventory(){
+ localStorage.setItem('inventoryItems',JSON.stringify(inventoryItems));
+}
 
+function renderInventory(){
+ inventoryGrid.innerHTML='';
+
+ for(let i=0;i<20;i++){
+  const slot=document.createElement('div');
+  slot.className='inventorySlot';
+
+  const item=inventoryItems[i];
+
+  slot.textContent=item?item.icon:String(i+1);
+
+  if(item)slot.title=item.name;
+
+  inventoryGrid.appendChild(slot);
+ }
+}
 function updateShop(){
  shopCoins.textContent=coins;
 
