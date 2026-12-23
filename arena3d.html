@@ -1316,6 +1316,24 @@ for(const clip of modelClips){
  // Создаём независимые слои анимации
 const findClip=name=>modelClips.find(c=>c.name===name);
 
+const attackClips={
+ attack1:makeFilteredClip(
+  findClip('Dualwield_Melee_Attack_Chop'),
+  'Attack1_Upper',
+  UPPER_BONES
+ ),
+ attack2:makeFilteredClip(
+  findClip('Dualwield_Melee_Attack_Slice'),
+  'Attack2_Upper',
+  UPPER_BONES
+ ),
+ attack3:makeFilteredClip(
+  findClip('Dualwield_Melee_Attack_Stab'),
+  'Attack3_Upper',
+  UPPER_BONES
+ )
+};
+
 const attackSource=
  findClip('Dualwield_Melee_Attack_Chop') ||
  findClip('Dualwield_Melee_Attack_Slice') ||
