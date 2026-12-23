@@ -1655,6 +1655,32 @@ function playSwordClang(){
  noise.start(now);
 }
 
+function playFinisherSound(){
+ const ctx=window.audioCtx||
+  (window.audioCtx=new (window.AudioContext||window.webkitAudioContext)());
+
+ if(ctx.state==='suspended')ctx.resume();
+
+ const now=ctx.currentTime;
+
+ // Мощный низкий удар
+ const osc=ctx.createOscillator();
+ const gain=ctx.createGain();
+
+ osc.type='sawtooth';
+ osc.frequency.setValueAtTime(150,now);
+ osc.frequency.exponentialRampToValueAtTime(38,now+.28);
+
+ gain.gain.setValueAtTime(.0001,now);
+ gain.gain.linearRampToValueAtTime(.4,now+.015);
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.32);
+
+ osc.connect(gain);
+ gain.connect(ctx.destination);
+
+ osc.start(now);
+ osc.stop(now+.33);
+}
 
  
  
@@ -1934,7 +1960,15 @@ playLayerAnimation(
 
     hitFlash(b.mesh);
 swordSparks(getChestPosition(b.mesh));
-playSwordClang();
+ if(currentComboStep===3){
+ swordSparks(getChestPosition(b.mesh));
+ if(navigator.vibrate)navigator.vibrate([45,25,90]);
+}
+if(currentComboStep===3){
+ playFinisherSound();
+}else{
+ playSwordClang();
+}
     
     if(navigator.vibrate)navigator.vibrate(45);
 
