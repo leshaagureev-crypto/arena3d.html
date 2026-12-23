@@ -2225,18 +2225,36 @@ if(currentComboStep===3){
  );
 }
 
-// Реакция на первые два удара
+// Случайные реакции на первые два удара
 if(currentComboStep!==3){
 
- if(currentComboStep===1){
-  b.stunTimer=.25;
+ const reactions=currentComboStep===1
+  ?['Hit_A','Hit_B']
+  :['Hit_A','Hit_B','Dodge_Backward'];
+
+ const availableReactions=reactions.filter(
+  name=>b.mesh.userData.actions[name]
+ );
+
+ if(availableReactions.length){
+  const reaction=availableReactions[
+   Math.floor(Math.random()*availableReactions.length)
+  ];
+
+  playBotAction(b.mesh,reaction,false,.1);
+
+  const reactionAction=b.mesh.userData.actions[reaction];
+
+  reactionAction.timeScale=1.3;
+
+  // Оглушение длится до конца анимации
+  b.stunTimer=
+   reactionAction.getClip().duration/1.3+.05;
  }else{
-  b.stunTimer=.55;
+  b.stunTimer=.4;
+  playAnimation(b.mesh,'Idle',.1);
  }
-
- playAnimation(b.mesh,'Hit',.1);
 }
-
     if(b.hp<=0){
      if(navigator.vibrate)navigator.vibrate([70,35,110]);
 
@@ -2697,13 +2715,14 @@ b.mesh.visible=true;
 
    playBotAction(b.mesh,'Lie_StandUp',false,.12);
 
-   const standAction=b.mesh.userData.actions['Lie_StandUp'];
+const standAction=b.mesh.userData.actions['Lie_StandUp'];
 
-   if(standAction){
-    b.knockdownTimer=standAction.getClip().duration;
-   }else{
-    b.knockdownTimer=0;
-   }
+if(standAction){
+ standAction.timeScale=2;
+ b.knockdownTimer=standAction.getClip().duration/2;
+}else{
+ b.knockdownTimer=0;
+}
   }
 
   // Анимация подъёма закончилась
