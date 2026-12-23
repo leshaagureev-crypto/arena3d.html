@@ -1777,11 +1777,9 @@ function animateWave(){
 
   ring.scale.set(scale,scale,scale);
 
-  ring.position.add(
-   direction.clone().multiplyScalar(.12)
-  );
-
-  ring.position.y+=.035;
+  ring.position.x+=direction.x*.12;
+ring.position.z+=direction.z*.12;
+ring.position.y+=.035;
 
   material.opacity=.95*(1-progress);
 
