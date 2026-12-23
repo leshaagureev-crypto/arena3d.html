@@ -2847,33 +2847,49 @@ if(b.stunTimer>0){
   playAnimation(b.mesh,'Attack',.08);
 
   let incomingDamage=Math.max(
-   1,
-   Math.round(8*(1-armorReduction))
+    1,
+    Math.round(8*(1-armorReduction))
   );
 
   if(isBlocking){
-   setTimeout(()=>{
-    if(isBlocking){
-     shieldFlash(player);
-     playShieldSound();
-    }
-   },450);
 
-   incomingDamage=Math.max(
-    1,
-    Math.round(incomingDamage*0.25)
-   );
+    setTimeout(()=>{
+      if(isBlocking){
+        shieldFlash(player);
+        playShieldSound();
+      }
+    },450);
 
-   say('🛡️ БЛОК ЩИТОМ!',650);
+    incomingDamage=Math.max(
+      1,
+      Math.round(incomingDamage*0.25)
+    );
 
-   }else{
+    say('🛡️ БЛОК ЩИТОМ!',650);
+
+  }else{
+
+    playAnimation(player,'Hit',.08);
+
+  }
+
+  health=Math.max(0,health-incomingDamage);
+  hud();
+
+  if(health<=0){
+    endGame();
+    break;
+  }
 
 }else{
- playAnimation(player,'Hit',.08);
-}
 
-health=Math.max(0,health-incomingDamage);
-hud();
+  const action=b.mesh.userData.currentAction;
+
+  if(!action || !action.isRunning()){
+    playAnimation(b.mesh,'Idle',.2);
+  }
+
+}
 
 if(health<=0){
  endGame();
@@ -2881,22 +2897,56 @@ if(health<=0){
 }
 }
 
+  }else if(b.cooldown<=0){
+
+  b.cooldown=1.2;
+
+  playAnimation(b.mesh,'Attack',.08);
+
+  let incomingDamage=Math.max(
+    1,
+    Math.round(8*(1-armorReduction))
+  );
+
+  if(isBlocking){
+
+    setTimeout(()=>{
+      if(isBlocking){
+        shieldFlash(player);
+        playShieldSound();
+      }
+    },450);
+
+    incomingDamage=Math.max(
+      1,
+      Math.round(incomingDamage*0.25)
+    );
+
+    say('🛡️ БЛОК ЩИТОМ!',650);
+
+  }else{
+
+    playAnimation(player,'Hit',.08);
+
+  }
+
   health=Math.max(0,health-incomingDamage);
   hud();
 
- if(health<=0){
- endGame();
- break;
-}
+  if(health<=0){
+    endGame();
+    break;
+  }
 
- }else{
+}else{
 
   const action=b.mesh.userData.currentAction;
 
   if(!action || !action.isRunning()){
-   playAnimation(b.mesh,'Idle',.2);
+    playAnimation(b.mesh,'Idle',.2);
   }
- }
+
+}
 } // Закрываем цикл ботов
 // Стабильная камера за героем
 const cameraSmooth=cameraInitialized
