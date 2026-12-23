@@ -2065,7 +2065,10 @@ if(canMoveZ)player.position.z=nextZ;
    const moveForward=
  inputX*cameraForward.x+inputY*cameraForward.z;
 
-if(moving){
+const moveForward=
+ inputX*cameraForward.x+inputY*cameraForward.z;
+
+if(moving && moveForward>0.1){
  const targetRotation=Math.atan2(inputX,inputY);
 
  const angleDiff=Math.atan2(
