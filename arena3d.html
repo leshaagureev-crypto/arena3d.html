@@ -1341,6 +1341,7 @@ const attackSource=
 console.log('ДЛИТЕЛЬНОСТЬ УДАРА:',attackSource?.duration);
  
 const layerClips={
+ ...attackClips,
  attackUpper:makeFilteredClip(attackSource,'Attack_Upper',UPPER_BONES),
  blockStart:makeFilteredClip(findClip('Block_Attack'),'BlockStart_Upper',UPPER_BONES),
  block:makeFilteredClip(findClip('Block'),'Block_Upper',UPPER_BONES),
