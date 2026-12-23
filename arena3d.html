@@ -2129,21 +2129,24 @@ comboTimer=1.3;
 
     hitFlash(b.mesh);
 swordSparks(getChestPosition(b.mesh));
+
 if(currentComboStep===3){
- swordSparks(getChestPosition(b.mesh));
-const waveDirection=forward.clone().normalize();
 
-const waveOrigin=player.position.clone()
- .add(waveDirection.clone().multiplyScalar(.8));
+ const waveDirection=forward.clone().normalize();
 
-waveOrigin.y=0.15;
+ const waveOrigin=player.position.clone()
+  .add(waveDirection.clone().multiplyScalar(.8));
 
-finisherShockwave(waveOrigin,waveDirection,currentComboStep);
- if(navigator.vibrate)navigator.vibrate([45,25,90]);
-}
-if(currentComboStep===3){
-  finisherShockwave(waveOrigin,waveDirection,3);
+ waveOrigin.y=0.15;
+
+ finisherShockwave(waveOrigin,waveDirection,3);
+
+ if(navigator.vibrate){
+  navigator.vibrate([45,25,90]);
+ }
+
  playFinisherSound();
+
 }else{
  playSwordClang();
 }
