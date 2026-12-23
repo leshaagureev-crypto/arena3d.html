@@ -1770,17 +1770,19 @@ scene.add(ring);
  let life=0;
  const duration=.45;
 
- function animateWave(){
+function animateWave(){
   life+=.016;
   const progress=Math.min(life/duration,1);
   const scale=.5+progress*12;
 
   ring.scale.set(scale,scale,scale);
-  ring.position.add(
- direction.clone().multiplyScalar(dt*12)
-);
 
-ring.position.y+=dt*3;
+  ring.position.add(
+   direction.clone().multiplyScalar(.12)
+  );
+
+  ring.position.y+=.035;
+
   material.opacity=.95*(1-progress);
 
   if(progress<1){
@@ -1790,7 +1792,7 @@ ring.position.y+=dt*3;
    geometry.dispose();
    material.dispose();
   }
- }
+}
 
  animateWave();
 }
