@@ -1145,17 +1145,6 @@ const once=
  next.fadeIn(fade).play();
 
  data.currentAction=next;
- if(kind==='Hit'){
- next.getMixer().addEventListener('finished',function onHitFinished(e){
-  if(e.action!==next)return;
-
-  next.getMixer().removeEventListener('finished',onHitFinished);
-
-  if(data.currentAction===next){
-   data.currentAction=null;
-  }
- });
-}
 }
 
  function playBotAction(actor,clipName,loop=false,fade=.12){
