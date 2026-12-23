@@ -329,6 +329,16 @@ button#restart{
   font-size:17px !important;
   font-weight:900 !important;
 }
+ #cameraTouchArea{
+ position:fixed;
+ left:0;
+ right:0;
+ top:0;
+ bottom:180px;
+ z-index:2;
+ touch-action:none;
+ pointer-events:auto;
+}
 </style>
 </head>
 <body>
@@ -392,6 +402,7 @@ button#restart{
 <div id="banner">ГОТОВЬСЯ К БОЮ!</div>
 <div id="hint">WASD — движение · ЛКМ — удар · Джойстик и кнопка АТАКА на телефоне</div>
 
+ <div id="cameraTouchArea"></div>
 <div id="controls">
   <div id="stickArea"><div id="stick"></div></div>
 <button id="attack">АТАКА</button>
@@ -2178,6 +2189,11 @@ renderer.domElement.addEventListener('mousedown',e=>{
 if(e.button===0){attack();}
 });
 
+ let cameraTouchId=null;
+let cameraTouchX=0;
+let cameraTouchY=0;
+let cameraAngle=0;
+let cameraPitch=.35;
 function setStick(x,y){
  const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  let dx=x-cx,dy=y-cy;const max=38,len=Math.hypot(dx,dy);
@@ -2190,6 +2206,39 @@ stickArea.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.p
 stickArea.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e.clientX,e.clientY);});
 stickArea.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick();});
 stickArea.addEventListener('pointercancel',resetStick);
+ const cameraTouchArea=document.getElementById('cameraTouchArea');
+
+cameraTouchArea.addEventListener('pointerdown',e=>{
+ if(cameraTouchId!==null)return;
+
+ cameraTouchId=e.pointerId;
+ cameraTouchX=e.clientX;
+ cameraTouchY=e.clientY;
+
+ cameraTouchArea.setPointerCapture(e.pointerId);
+});
+
+cameraTouchArea.addEventListener('pointermove',e=>{
+ if(e.pointerId!==cameraTouchId)return;
+
+ const dx=e.clientX-cameraTouchX;
+ const dy=e.clientY-cameraTouchY;
+
+ cameraTouchX=e.clientX;
+ cameraTouchY=e.clientY;
+
+ cameraAngle-=dx*.006;
+ cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
+});
+
+function stopCameraTouch(e){
+ if(e.pointerId===cameraTouchId){
+  cameraTouchId=null;
+ }
+}
+
+cameraTouchArea.addEventListener('pointerup',stopCameraTouch);
+cameraTouchArea.addEventListener('pointercancel',stopCameraTouch);
 
 // Музыка запускается только после нажатия пользователя; resume ожидается явно.
 let audioCtx=null,musicOn=false,musicTimer=null,musicStep=0;
@@ -2245,6 +2294,7 @@ function restart(){
 restartButton.addEventListener('click',restart);
 
 const clock=new THREE.Clock();
+ 
 function animate(){
  requestAnimationFrame(animate);
 const rawDt=clock.getDelta();
@@ -2573,12 +2623,20 @@ const cameraSmooth=cameraInitialized
 
 cameraInitialized=true;
 
+// Камера вращается вокруг героя от движения пальца
+const cameraRotation=player.rotation.y+cameraAngle;
+
+const horizontalDistance=
+ cameraDistance*Math.cos(cameraPitch);
+
 const targetCameraX=
- player.position.x-Math.sin(player.rotation.y)*cameraDistance;
+ player.position.x-Math.sin(cameraRotation)*horizontalDistance;
 
 const targetCameraZ=
- player.position.z-Math.cos(player.rotation.y)*cameraDistance;
-const targetCameraY=4+cameraDistance*.65;
+ player.position.z-Math.cos(cameraRotation)*horizontalDistance;
+
+const targetCameraY=
+ 1.1+cameraDistance*Math.sin(cameraPitch);
 
 camera.position.x+=
  (targetCameraX-camera.position.x)*cameraSmooth;
@@ -2590,6 +2648,10 @@ camera.position.y+=
  (targetCameraY-camera.position.y)*cameraSmooth;
 
 camera.lookAt(
+ player.position.x,
+ 1.1,
+ player.position.z
+);
  player.position.x,
  1.1,
  player.position.z
