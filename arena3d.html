@@ -2044,12 +2044,16 @@ playLayerAnimation(
  .06
 );
 
- const attackRotation=player.rotation.y;
-
  setTimeout(()=>{
   if(gameOver)return;
 
-  const forward=new THREE.Vector3(
+const attackRotation=player.rotation.y;
+
+const forward=new THREE.Vector3(
+ Math.sin(attackRotation),
+ 0,
+ Math.cos(attackRotation)
+);
    Math.sin(attackRotation),
    0,
    Math.cos(attackRotation)
