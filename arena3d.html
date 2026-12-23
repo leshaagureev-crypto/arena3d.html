@@ -1761,7 +1761,7 @@ ring.rotation.set(
 );
 
  ring.position.copy(position);
-ring.position.y+=1.2;
+ring.position.y+=.05;
 ring.scale.set(.5,.5,.5);
 ring.renderOrder=999;
 
@@ -2076,7 +2076,7 @@ const waveDirection=new THREE.Vector3(
 const waveOrigin=player.position.clone()
  .add(waveDirection.clone().multiplyScalar(.8));
 
-waveOrigin.y=1.2;
+waveOrigin.y=0.15;
 
 finisherShockwave(waveOrigin,waveDirection);
  if(navigator.vibrate)navigator.vibrate([45,25,90]);
