@@ -1513,6 +1513,7 @@ for(const a of bots){
 
 let health=maxHealth,score=0,coins=Number(localStorage.getItem('heroCoins')||0),gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
 let playerState='Idle',playerAttackAction=null;
+let playerHitTimer=0;
 coinsText.textContent='🪙 '+coins;
 
 // Управление на компьютере: WASD и стрелки.
@@ -2557,6 +2558,11 @@ if(!gamePaused){
 
  if(gameStarted && !gameOver && !gamePaused){
   attackCooldown=Math.max(0,attackCooldown-dt);
+  playerHitTimer=Math.max(0,playerHitTimer-dt);
+
+if(playerHitTimer<=0 && playerState==='Hit'){
+ playerState='Recover';
+}
   comboTimer=Math.max(0,comboTimer-dt);
 
 if(comboTimer===0){
@@ -2650,7 +2656,7 @@ const targetRotation=Math.atan2(inputX,inputY);
  player.rotation.y+=angleDiff*Math.min(1,dt*5);
 }
   }
-
+if(playerHitTimer<=0){
   
 // ===== БЕГ И ЗАЩИТА ЩИТОМ =====
 if(attackTimer>0 && !isBlocking && playerState==='Attack'){
@@ -2710,7 +2716,7 @@ if(playerState==='BlockRun' || playerState==='Block' || playerState==='Attack'){
   playerState='Idle';
  }
 }
-  
+} 
   // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
   if(healCooldown<=0 && health<100 && Math.hypot(player.position.x+6,player.position.z)<1.45){
    health=Math.min(100,health+40);healCooldown=12;hud();say('ЗДОРОВЬЕ ВОССТАНОВЛЕНО! +40 ❤️',1500);
@@ -2869,9 +2875,18 @@ if(b.stunTimer>0){
 
    }else{
 
-   playAnimation(player,'Hit',.08);
+ const hitAction=
+  player.userData.actions['Hit_A'] ||
+  player.userData.actions['Hit_B'];
 
-  }
+ playerState='Hit';
+
+ playerHitTimer=hitAction
+  ?hitAction.getClip().duration
+  :0.6;
+
+ playAnimation(player,'Hit',.08);
+}
 
   health=Math.max(0,health-incomingDamage);
   hud();
