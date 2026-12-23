@@ -2665,7 +2665,15 @@ for(const b of bots){
  if(!b.alive){
   b.respawn-=dt;
   if(b.respawn<=0){
-   b.alive=true;b.hp=20;b.cooldown=1.0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;
+  b.alive=true;
+b.hp=20;
+b.cooldown=1.0;
+b.knockedDown=false;
+b.knockdownTimer=0;
+b.standingUp=false;
+b.stunTimer=0;
+b.mesh.position.copy(b.spawn);
+b.mesh.visible=true;
    playAnimation(b.mesh,'Idle',.1);say('ПРОТИВНИК ВЕРНУЛСЯ В БОЙ!',900);
   }
   continue;
