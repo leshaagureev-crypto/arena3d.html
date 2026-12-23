@@ -1884,16 +1884,10 @@ function showDamageNumber(target,amount){
 function attack(){
 if(gameOver||attackCooldown>0)return;
 
-// Следующий удар комбо
-if(comboTimer>0){
- comboStep=comboStep%3+1;
-}else{
- comboStep=1;
-}
-
-comboTimer=1.3;
-
-const currentComboStep=comboStep;
+// Подготавливаем следующий удар комбо
+const currentComboStep=comboTimer>0
+ ?comboStep%3+1
+ :1;
 
 const attackPowerMultiplier=
  currentComboStep===3?1.6:
@@ -1954,6 +1948,8 @@ playLayerAnimation(
    const dir=delta.clone().normalize();
 
    if(d<2.9 && forward.dot(dir)>.05){
+    comboStep=currentComboStep;
+comboTimer=1.3;
     hit=true;
     b.hp-=damage*attackPowerMultiplier;
     showDamageNumber(b.mesh,damage*attackPowerMultiplier);
