@@ -1885,7 +1885,22 @@ playerState='Attack';
   .08
  );
 
- playLayerAnimation(player,'attackUpper','upper',false,.06);
+ const attackAnimationKey=
+ currentComboStep===3?'attack3':
+ currentComboStep===2?'attack2':'attack1';
+
+const selectedAttackAnimation=
+ player.userData.layerActions[attackAnimationKey]
+ ?attackAnimationKey
+ :'attackUpper';
+
+playLayerAnimation(
+ player,
+ selectedAttackAnimation,
+ 'upper',
+ false,
+ .06
+);
 
  const attackRotation=player.rotation.y;
 
