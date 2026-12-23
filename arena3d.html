@@ -1705,7 +1705,9 @@ function finisherShockwave(position,direction){
  const pushPower=2.8;
  const waveAngle=Math.PI/2;
 
- // Отбрасываем ботов перед героем
+ const waveDirection=direction.clone().normalize();
+
+ // Урон и отбрасывание ботов перед героем
  for(const b of bots){
   if(!b.alive)continue;
 
@@ -1715,14 +1717,14 @@ function finisherShockwave(position,direction){
   if(distance>radius || distance<.1)continue;
 
   const dir=delta.clone().normalize();
-  const dot=dir.dot(direction);
+  const dot=dir.dot(waveDirection);
 
   if(dot<Math.cos(waveAngle/2))continue;
 
   const force=pushPower*(1-distance/radius);
 
- b.mesh.position.x+=dir.x*force;
-b.mesh.position.z+=dir.z*force;
+  b.mesh.position.x+=dir.x*force;
+  b.mesh.position.z+=dir.z*force;
 
   hitFlash(b.mesh);
   swordSparks(getChestPosition(b.mesh));
@@ -1744,63 +1746,94 @@ b.mesh.position.z+=dir.z*force;
   }
  }
 
-// Визуальная полукруглая волна
-const geometry=new THREE.RingGeometry(
- .15,.35,48,1,0,Math.PI
-);
+ // Создаём изогнутую полукруглую стену
+ const segments=32;
+ const vertices=[];
+ const indices=[];
 
-const material=new THREE.MeshBasicMaterial({
- color:0xff6500,
- transparent:true,
- opacity:1,
- side:THREE.DoubleSide,
- depthWrite:false,
- depthTest:false
-});
+ for(let i=0;i<=segments;i++){
+  const angle=-Math.PI/2+(Math.PI*i/segments);
 
-const ring=new THREE.Mesh(geometry,material);
+  const x=Math.sin(angle)*2.1;
+  const z=Math.cos(angle)*.65;
 
-// Поворачиваем дугу по направлению героя
-const waveYaw=Math.atan2(
- direction.x,
- direction.z
-);
-
-ring.rotation.set(-Math.PI/2,waveYaw,0);
-
-// Начало волны прямо у ног героя
-ring.position.copy(player.position);
-ring.position.y+=.08;
-
-ring.scale.set(.5,.5,.5);
-ring.renderOrder=999;
-
-scene.add(ring);
-
-let life=0;
-const duration=.45;
-
-function animateWave(){
- life+=.016;
-
- const progress=Math.min(life/duration,1);
- const scale=.5+progress*12;
-
- ring.scale.set(scale,scale,scale);
-
- material.opacity=.95*(1-progress);
-
- if(progress<1){
-  requestAnimationFrame(animateWave);
- }else{
-  scene.remove(ring);
-  geometry.dispose();
-  material.dispose();
+  vertices.push(x,0,z);
+  vertices.push(x,1.35,z);
  }
+
+ for(let i=0;i<segments;i++){
+  const a=i*2;
+
+  indices.push(
+   a,a+1,a+2,
+   a+1,a+3,a+2
+  );
+ }
+
+ const geometry=new THREE.BufferGeometry();
+
+ geometry.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(vertices,3)
+ );
+
+ geometry.setIndex(indices);
+ geometry.computeVertexNormals();
+
+ const material=new THREE.MeshBasicMaterial({
+  color:0xff6500,
+  transparent:true,
+  opacity:.95,
+  side:THREE.DoubleSide,
+  depthWrite:false,
+  depthTest:false
+ });
+
+ const wall=new THREE.Mesh(geometry,material);
+
+ // Ориентируем стену вперёд по взгляду героя
+ wall.rotation.y=Math.atan2(
+  waveDirection.x,
+  waveDirection.z
+ );
+
+ wall.position.copy(position);
+ wall.position.y=.05;
+ wall.renderOrder=999;
+
+ scene.add(wall);
+
+ // Двигаем стену вперёд
+ let life=0;
+ const duration=.45;
+ const travelDistance=5;
+ const startPosition=wall.position.clone();
+
+ function animateWave(){
+  life+=.016;
+
+  const progress=Math.min(life/duration,1);
+
+  wall.position.copy(startPosition).addScaledVector(
+   waveDirection,
+   travelDistance*progress
+  );
+
+  material.opacity=.95*(1-progress);
+
+  if(progress<1){
+   requestAnimationFrame(animateWave);
+  }else{
+   scene.remove(wall);
+   geometry.dispose();
+   material.dispose();
+  }
+ }
+
+ animateWave();
 }
 
-animateWave();
-}
+
 function swordSparks(position){
  const sparks=new THREE.Group();
 
