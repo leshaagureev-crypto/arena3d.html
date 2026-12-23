@@ -1755,14 +1755,14 @@ const material=new THREE.MeshBasicMaterial({
 
  const ring=new THREE.Mesh(geometry,material);
 
- ring.rotation.set(
-  -Math.PI/2,
-  Math.atan2(-direction.z,direction.x),
+ring.rotation.set(
+  0,
+  Math.atan2(-direction.x,-direction.z),
   0
- );
+);
 
  ring.position.copy(position);
-ring.position.y+=.2;
+ring.position.y+=1.2;
 ring.scale.set(.5,.5,.5);
 ring.renderOrder=999;
 
