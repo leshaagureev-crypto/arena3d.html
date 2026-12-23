@@ -632,7 +632,7 @@ function addInventoryItem(name,icon){
 deleteItemButton.addEventListener('click',()=>{
  if(selectedInventoryIndex===null)return;
 
- inventoryItems.splice(selectedInventoryIndex,1);
+inventoryItems[selectedInventoryIndex]=null;
 
  saveInventory();
  renderInventory();
