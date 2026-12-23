@@ -1735,6 +1735,10 @@ function finisherShockwave(position,direction,comboStep=3){
 
   b.mesh.position.x+=dir.x*force;
   b.mesh.position.z+=dir.z*force;
+  
+  // Оглушение от ударной волны
+b.stunTimer=1.5;
+playAnimation(b.mesh,'Hit',.1);
 
   hitFlash(b.mesh);
   swordSparks(getChestPosition(b.mesh));
