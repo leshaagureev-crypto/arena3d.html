@@ -2613,6 +2613,15 @@ for(const b of bots){
 // Проверка оглушения
 if(b.stunTimer>0){
  b.stunTimer-=dt;
+
+ // Бот замирает и слегка покачивается
+ b.mesh.rotation.z=Math.sin(performance.now()*.025)*.12;
+
+ if(b.stunTimer<=0){
+  b.mesh.rotation.z=0;
+  playAnimation(b.mesh,'Idle',.15);
+ }
+
  continue;
 }
 
