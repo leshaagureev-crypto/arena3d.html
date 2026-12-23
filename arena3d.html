@@ -2570,7 +2570,6 @@ if(comboTimer===0){
 let inputY=moveY+(keyboard.s?1:0)+(keyboard.arrowdown?1:0)+(keyboard.ы?1:0)-(keyboard.w?1:0)-(keyboard.arrowup?1:0)-(keyboard.ц?1:0);
 
 const inputLength=Math.hypot(inputX,inputY);
-  const backwardInput=inputY>0.15;
 
 if(inputLength>1){
  inputX/=inputLength;
@@ -2643,7 +2642,7 @@ if(canMoveX)player.position.x=nextX;
 if(canMoveZ)player.position.z=nextZ;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
    player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
- if(moving && !backwardInput){
+if(moving){
 const targetRotation=Math.atan2(inputX,inputY);
  const angleDiff=Math.atan2(
   Math.sin(targetRotation-player.rotation.y),
