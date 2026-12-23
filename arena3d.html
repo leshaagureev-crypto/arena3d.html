@@ -1986,6 +1986,11 @@ if(!gamePaused){
 
  if(gameStarted && !gameOver && !gamePaused){
   attackCooldown=Math.max(0,attackCooldown-dt);
+  comboTimer=Math.max(0,comboTimer-dt);
+
+if(comboTimer===0){
+ comboStep=0;
+}
   attackTimer=Math.max(0,attackTimer-dt);
   let inputX=moveX+(keyboard.d?1:0)+(keyboard.arrowright?1:0)-(keyboard.a?1:0)-(keyboard.arrowleft?1:0);
 
