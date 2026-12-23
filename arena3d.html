@@ -1578,9 +1578,13 @@ function playShieldSound(){
 actor.userData.dustDelay=dustDelay;
   console.log('Анимация смерти:',chosen,'Задержка пыли:',dustDelay);
 
- if(data.currentAction){
-  data.currentAction.fadeOut(fade);
- }
+if(data.actions){
+ Object.values(data.actions).forEach(action=>{
+  if(action!==next){
+   action.fadeOut(fade);
+  }
+ });
+}
 
  next.reset();
  next.enabled=true;
