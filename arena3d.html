@@ -2007,7 +2007,10 @@ const cameraRight=new THREE.Vector3(
  0,
  cameraForward.x
 );
-
+// Поворот героя по горизонтали
+if(Math.abs(inputX)>.15){
+ player.rotation.y-=inputX*dt*2.5;
+}
 const worldX=cameraRight.x*inputX-cameraForward.x*inputY;
 const worldZ=cameraRight.z*inputX-cameraForward.z*inputY;
 
