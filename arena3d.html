@@ -863,11 +863,11 @@ renderer.domElement.addEventListener('touchmove',e=>{
   const gap=Math.hypot(dx,dy);
 
   if(pinchStartGap>0){
-   cameraDistance=THREE.MathUtils.clamp(
-    pinchStartDistance*pinchStartGap/gap,
-    7,
-    22
-   );
+  cameraDistance=THREE.MathUtils.clamp(
+ pinchStartDistance*pinchStartGap/gap,
+ 11,
+ 22
+);
   }
  }
 },{passive:false});
@@ -2240,7 +2240,11 @@ cameraTouchArea.addEventListener('pointermove',e=>{
  cameraTouchX=e.clientX;
  cameraTouchY=e.clientY;
 
- cameraAngle-=dx*.006;
+ cameraAngle=THREE.MathUtils.clamp(
+ cameraAngle-dx*.006,
+ -1.35,
+ 1.35
+);
  cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
 });
 
