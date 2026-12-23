@@ -1749,6 +1749,46 @@ function tryMove(entity,nextX,nextZ,radius,others){
  
 let comboStep=0;
 let comboTimer=0;
+const floatingDamageTexts=[];
+
+function showDamageNumber(target,amount){
+ const canvas=document.createElement('canvas');
+ canvas.width=256;
+ canvas.height=128;
+
+ const ctx=canvas.getContext('2d');
+ ctx.font='bold 64px Arial';
+ ctx.textAlign='center';
+ ctx.textBaseline='middle';
+
+ ctx.lineWidth=8;
+ ctx.strokeStyle='#351010';
+ ctx.strokeText('-'+Math.round(amount),128,64);
+
+ ctx.fillStyle='#ff4545';
+ ctx.fillText('-'+Math.round(amount),128,64);
+
+ const texture=new THREE.CanvasTexture(canvas);
+ const material=new THREE.SpriteMaterial({
+  map:texture,
+  transparent:true,
+  depthTest:false
+ });
+
+ const sprite=new THREE.Sprite(material);
+ sprite.position.copy(target.position);
+ sprite.position.y+=2.7;
+ sprite.scale.set(1.3,.65,1);
+ sprite.renderOrder=999;
+
+ scene.add(sprite);
+
+ floatingDamageTexts.push({
+  sprite:sprite,
+  life:.9,
+  startY:sprite.position.y
+ });
+}
 function attack(){
 if(gameOver||attackCooldown>0)return;
 
