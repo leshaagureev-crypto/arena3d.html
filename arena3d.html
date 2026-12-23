@@ -1060,7 +1060,7 @@ function prepareModel(source){
  const scaledBounds=new THREE.Box3().setFromObject(model);
  model.position.y-=scaledBounds.min.y;
  // Разворачиваем модель лицом по направлению движения
-model.rotation.y=Math.PI;
+model.rotation.y=0;
  // Большинство игровых GLB смотрят вдоль -Z; поворот оставлен нулевым,
  // направление управления и анимации можно будет скорректировать после проверки в браузере.
  return model;
