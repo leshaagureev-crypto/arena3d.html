@@ -1179,7 +1179,7 @@ function playAnimation(actor,kind,fade=.18){
 
  b.knockedDown=true;
  b.standingUp=false;
- b.knockdownTimer=0;
+ b.knockdownTimer=-1;
  b.stunTimer=0;
 
  playBotAction(b.mesh,'Lie_Down',false,.1);
@@ -2668,6 +2668,43 @@ for(const b of bots){
    b.alive=true;b.hp=20;b.cooldown=1.0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;
    playAnimation(b.mesh,'Idle',.1);say('ПРОТИВНИК ВЕРНУЛСЯ В БОЙ!',900);
   }
+  continue;
+ }
+
+ // Падение, лежание и подъём бота
+ if(b.knockedDown){
+
+  // Пока бот падает, ждём окончания анимации Lie_Down
+  if(b.knockdownTimer===-1){
+   continue;
+  }
+
+  if(b.knockdownTimer>0){
+   b.knockdownTimer-=dt;
+  }
+
+  // Время лежания закончилось — начинаем вставать
+  if(b.knockdownTimer<=0 && !b.standingUp){
+   b.standingUp=true;
+
+   playBotAction(b.mesh,'Lie_StandUp',false,.12);
+
+   const standAction=b.mesh.userData.actions['Lie_StandUp'];
+
+   if(standAction){
+    b.knockdownTimer=standAction.getClip().duration;
+   }else{
+    b.knockdownTimer=0;
+   }
+  }
+
+  // Анимация подъёма закончилась
+  else if(b.knockdownTimer<=0 && b.standingUp){
+   b.knockedDown=false;
+   b.standingUp=false;
+   playAnimation(b.mesh,'Idle',.15);
+  }
+
   continue;
  }
 
