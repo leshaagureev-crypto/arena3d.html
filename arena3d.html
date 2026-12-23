@@ -1733,13 +1733,14 @@ function finisherShockwave(position,direction){
   .15,.35,48,1,-Math.PI/2,Math.PI
  );
 
- const material=new THREE.MeshBasicMaterial({
-  color:0xff9b32,
+const material=new THREE.MeshBasicMaterial({
+  color:0xff6500,
   transparent:true,
-  opacity:.95,
+  opacity:1,
   side:THREE.DoubleSide,
-  depthWrite:false
- });
+  depthWrite:false,
+  depthTest:false
+});
 
  const ring=new THREE.Mesh(geometry,material);
 
@@ -1750,18 +1751,18 @@ function finisherShockwave(position,direction){
  );
 
  ring.position.copy(position);
- ring.position.y+=.08;
- ring.scale.set(.5,.5,.5);
+ring.position.y+=.2;
+ring.scale.set(.5,.5,.5);
+ring.renderOrder=999;
 
- scene.add(ring);
-
+scene.add(ring);
  let life=0;
  const duration=.45;
 
  function animateWave(){
   life+=.016;
   const progress=Math.min(life/duration,1);
-  const scale=.5+progress*5;
+  const scale=.5+progress*12;
 
   ring.scale.set(scale,scale,scale);
   material.opacity=.95*(1-progress);
