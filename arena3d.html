@@ -600,7 +600,18 @@ function renderInventory(){
 
   if(item)slot.title=item.name;
 
-  inventoryGrid.appendChild(slot);
+slot.addEventListener('click',()=>{
+ if(!item){
+  selectedInventoryIndex=null;
+  deleteItemButton.style.display='none';
+  return;
+ }
+
+ selectedInventoryIndex=i;
+ deleteItemButton.style.display='block';
+});
+
+inventoryGrid.appendChild(slot);
  }
 }
 
