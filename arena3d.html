@@ -2868,33 +2868,17 @@ if(b.stunTimer>0){
 
    }else{
 
- const hitAction=
-  player.userData.actions['Hit_A'] ||
-  player.userData.actions['Hit_B'];
-
- playerState='Hit';
-
- playerHitTimer=hitAction
-  ?hitAction.getClip().duration
-  :0.6;
-
+}else{
  playAnimation(player,'Hit',.08);
+}
 
-setTimeout(()=>{
- if(gameOver || !gameStarted)return;
+health=Math.max(0,health-incomingDamage);
+hud();
 
- const movingNow=
-  Math.hypot(moveX,moveY)>.08 ||
-  keyboard.w || keyboard.a ||
-  keyboard.s || keyboard.d ||
-  keyboard.arrowup || keyboard.arrowdown ||
-  keyboard.arrowleft || keyboard.arrowright;
-
- if(playerState!=='Block' && playerState!=='BlockRun'){
-  playAnimation(player,movingNow?'Run':'Idle',.12);
-  playerState=movingNow?'Run':'Idle';
- }
-},300);
+if(health<=0){
+ endGame();
+ break;
+}
 }
 
   health=Math.max(0,health-incomingDamage);
