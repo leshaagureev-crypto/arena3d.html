@@ -1763,8 +1763,23 @@ function tryMove(entity,nextX,nextZ,radius,others){
   for(const other of others){
    if(other===entity)continue;
 
-   if(Math.hypot(nextX-other.position.x,entity.position.z-other.position.z)<radius*2)canX=false;
-   if(Math.hypot(entity.position.x-other.position.x,nextZ-other.position.z)<radius*2)canZ=false;
+   const oldDistance=Math.hypot(
+ entity.position.x-other.position.x,
+ entity.position.z-other.position.z
+);
+
+const newDistanceX=Math.hypot(
+ nextX-other.position.x,
+ entity.position.z-other.position.z
+);
+
+const newDistanceZ=Math.hypot(
+ entity.position.x-other.position.x,
+ nextZ-other.position.z
+);
+
+if(newDistanceX<radius*2 && newDistanceX<oldDistance)canX=false;
+if(newDistanceZ<radius*2 && newDistanceZ<oldDistance)canZ=false;
   }
  }
 
