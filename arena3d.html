@@ -1758,6 +1758,21 @@ playSwordClang();
      if(navigator.vibrate)navigator.vibrate([70,35,110]);
 
      b.alive=false;
+    
+    // Выпадение случайного предмета
+if(Math.random()<0.35){
+ const loot=[
+  {name:'Зелье здоровья',icon:'🧪'},
+  {name:'Железный меч',icon:'⚔️'},
+  {name:'Деревянный щит',icon:'🛡️'}
+ ];
+
+ const item=loot[Math.floor(Math.random()*loot.length)];
+
+ if(addInventoryItem(item.name,item.icon)){
+  say('НАЙДЕН ПРЕДМЕТ: '+item.name,1800);
+ }
+}
 
      const deathPush=new THREE.Vector3(
       Math.sin(b.mesh.rotation.y),
