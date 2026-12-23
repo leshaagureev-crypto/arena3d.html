@@ -1740,9 +1740,9 @@ function finisherShockwave(position,direction){
  }
 
  // Визуальная полукруглая волна
- const geometry=new THREE.RingGeometry(
-  .15,.35,48,1,-Math.PI/2,Math.PI
- );
+const geometry=new THREE.RingGeometry(
+  .15,.35,48,1,0,Math.PI
+);
 
 const material=new THREE.MeshBasicMaterial({
   color:0xff6500,
