@@ -1740,6 +1740,8 @@ function tryMove(entity,nextX,nextZ,radius,others){
  return canX||canZ;
 }
  
+let comboStep=0;
+let comboTimer=0;
 function attack(){
  if(gameOver||attackCooldown>0)return;
 
