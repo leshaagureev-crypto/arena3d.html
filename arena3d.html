@@ -1146,9 +1146,6 @@ function playAnimation(actor,kind,fade=.18){
  next.fadeIn(fade).play();
 
  data.currentAction=next;
-if(clipName==='Hit_A'||clipName==='Hit_B'||clipName==='Dodge_Backward'){
- say('АНИМАЦИЯ: '+clipName,700);
-}
 
  function playBotAction(actor,clipName,loop=false,fade=.12){
  const data=actor.userData;
@@ -1174,6 +1171,13 @@ if(clipName==='Hit_A'||clipName==='Hit_B'||clipName==='Dodge_Backward'){
  next.fadeIn(fade).play();
 
  data.currentAction=next;
+if(
+ clipName==='Hit_A'||
+ clipName==='Hit_B'||
+ clipName==='Dodge_Backward'
+){
+ say('АНИМАЦИЯ: '+clipName,700);
+}
 }
 
  function knockDownBot(b){
