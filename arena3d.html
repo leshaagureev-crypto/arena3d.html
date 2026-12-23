@@ -1148,6 +1148,56 @@ function playAnimation(actor,kind,fade=.18){
  data.currentAction=next;
 }
 
+ function playBotAction(actor,clipName,loop=false,fade=.12){
+ const data=actor.userData;
+ if(!data || !data.actions)return;
+
+ const next=data.actions[clipName];
+ if(!next){
+  console.warn('Нет анимации:',clipName);
+  return;
+ }
+
+ if(data.currentAction && data.currentAction!==next){
+  data.currentAction.fadeOut(fade);
+ }
+
+ next.reset();
+ next.enabled=true;
+ next.setLoop(
+  loop?THREE.LoopRepeat:THREE.LoopOnce,
+  loop?Infinity:1
+ );
+ next.clampWhenFinished=!loop;
+ next.fadeIn(fade).play();
+
+ data.currentAction=next;
+}
+
+ function knockDownBot(b){
+ if(!b.alive || b.knockedDown)return;
+
+ b.knockedDown=true;
+ b.standingUp=false;
+ b.knockdownTimer=0;
+ b.stunTimer=0;
+
+ playBotAction(b.mesh,'Lie_Down',false,.1);
+
+ const action=b.mesh.userData.actions['Lie_Down'];
+
+ if(action){
+  const duration=action.getClip().duration;
+
+  setTimeout(()=>{
+   if(!b.alive || !b.knockedDown)return;
+
+   playBotAction(b.mesh,'Lie_Idle',true,.12);
+   b.knockdownTimer=1.5;
+  },duration*1000);
+ }
+}
+ 
  // ===== УПРАВЛЕНИЕ СЛОЯМИ АНИМАЦИИ =====
 
 function playLayerAnimation(actor,key,layer,loop=true,fade=.15){
@@ -1218,7 +1268,10 @@ for(let i=0;i<4;i++){
  cooldown:.8,
  respawn:0,
  spawn,
- stunTimer:0
+ stunTimer:0,
+ knockedDown:false,
+ knockdownTimer:0,
+ standingUp:false
 });
 }
 
@@ -1735,10 +1788,40 @@ function finisherShockwave(position,direction,comboStep=3){
 
   b.mesh.position.x+=dir.x*force;
   b.mesh.position.z+=dir.z*force;
+
+   // Падение, лежание и подъём бота
+ if(b.knockedDown){
+
+  if(b.knockdownTimer>0){
+   b.knockdownTimer-=dt;
+  }
+
+  if(
+   b.knockdownTimer<=0 &&
+   !b.standingUp &&
+   b.mesh.userData.actions['Lie_Idle']
+  ){
+   b.standingUp=true;
+
+   playBotAction(b.mesh,'Lie_StandUp',false,.12);
+
+   const standAction=b.mesh.userData.actions['Lie_StandUp'];
+   b.knockdownTimer=standAction.getClip().duration;
+  }
+  else if(
+   b.knockdownTimer<=0 &&
+   b.standingUp
+  ){
+   b.knockedDown=false;
+   b.standingUp=false;
+   playAnimation(b.mesh,'Idle',.15);
+  }
+
+  continue;
+ }
   
-  // Оглушение от ударной волны
-b.stunTimer=1.5;
-playAnimation(b.mesh,'Hit',.1);
+ // Нокдаун от третьего удара
+knockDownBot(b);
 
   hitFlash(b.mesh);
   swordSparks(getChestPosition(b.mesh));
