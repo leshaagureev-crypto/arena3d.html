@@ -618,12 +618,19 @@ inventoryGrid.appendChild(slot);
 renderInventory();
 
 function addInventoryItem(name,icon){
- if(inventoryItems.length>=20){
+ let emptyIndex=inventoryItems.findIndex(item=>!item);
+
+ if(emptyIndex===-1 && inventoryItems.length<20){
+  emptyIndex=inventoryItems.length;
+ }
+
+ if(emptyIndex===-1){
   say('ИНВЕНТАРЬ ПОЛОН!',1500);
   return false;
  }
 
- inventoryItems.push({name,icon});
+ inventoryItems[emptyIndex]={name,icon};
+
  saveInventory();
  renderInventory();
  return true;
