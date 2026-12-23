@@ -19,7 +19,34 @@ canvas{display:block}
 #healthBar{height:9px;background:#592d3a;border-radius:8px;overflow:hidden;width:112px}
 #healthFill{height:100%;width:100%;background:linear-gradient(90deg,#28c76f,#8be66e);transition:width .15s}
 #score{font-size:18px;font-weight:900;text-align:center}
-#controls{position:fixed;z-index:6;bottom:calc(78px + env(safe-area-inset-bottom,0px));left:0;right:0;padding:0 18px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#controls{
+ position:fixed;
+ z-index:6;
+ bottom:calc(78px + env(safe-area-inset-bottom,0px));
+ left:0;
+ right:0;
+ padding:0 18px;
+ display:flex;
+ justify-content:space-between;
+ align-items:end;
+ pointer-events:none;
+}
+
+#stickArea{
+ margin-right:auto;
+}
+
+#attack{
+ position:absolute;
+ right:18px;
+ bottom:90px;
+}
+
+#blockButton{
+ position:absolute;
+ right:18px;
+ bottom:0;
+}
 #stickArea{width:116px;height:116px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff60;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 3px 15px #0004}
 #stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8;border:2px solid white;box-shadow:0 2px 8px #0005}
 #attack{width:78px;height:78px;border-radius:50%;border:3px solid #ffe6a1;background:linear-gradient(145deg,#ffda68,#dc4b27);color:white;font-weight:900;font-size:13px;box-shadow:0 4px 12px #0006;pointer-events:auto;touch-action:none}
