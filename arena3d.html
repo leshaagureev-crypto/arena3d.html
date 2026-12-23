@@ -1849,6 +1849,7 @@ playerState='Attack';
    if(d<2.9 && forward.dot(dir)>.05){
     hit=true;
     b.hp-=damage*attackPowerMultiplier;
+    showDamageNumber(b.mesh,damage*attackPowerMultiplier);
 
     hitFlash(b.mesh);
 swordSparks(getChestPosition(b.mesh));
