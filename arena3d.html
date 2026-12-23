@@ -1129,10 +1129,11 @@ function playAnimation(actor,kind,fade=.18){
  next.reset();
  next.enabled=true;
 
- const once=
+const once=
   kind==='Attack'||
   kind==='BlockStart'||
   kind==='BlockHit'||
+  kind==='Hit'||
   kind==='Death';
 
  next.setLoop(
@@ -1144,6 +1145,17 @@ function playAnimation(actor,kind,fade=.18){
  next.fadeIn(fade).play();
 
  data.currentAction=next;
+ if(kind==='Hit'){
+ next.getMixer().addEventListener('finished',function onHitFinished(e){
+  if(e.action!==next)return;
+
+  next.getMixer().removeEventListener('finished',onHitFinished);
+
+  if(data.currentAction===next){
+   data.currentAction=null;
+  }
+ });
+}
 }
 
  function playBotAction(actor,clipName,loop=false,fade=.12){
