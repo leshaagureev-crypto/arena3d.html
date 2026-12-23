@@ -2520,7 +2520,7 @@ playLayerAnimation(player,'block','upper',false,.15);
 }else if(attackTimer<=0){
 
  // Выходим из режима защиты
- if(playerState==='BlockRun' || playerState==='Block'){
+if(playerState==='BlockRun' || playerState==='Block' || playerState==='Attack'){
 
   const data=player.userData;
   const actions=data.layerActions;
