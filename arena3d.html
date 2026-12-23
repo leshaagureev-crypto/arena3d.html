@@ -2161,9 +2161,11 @@ if(currentComboStep===3){
     
     if(navigator.vibrate)navigator.vibrate(45);
 
-    b.mesh.position.add(
- dir.multiplyScalar(currentComboStep===3?1.5:currentComboStep===2?.8:.55)
-);
+    if(currentComboStep!==3){
+ b.mesh.position.add(
+  dir.multiplyScalar(currentComboStep===2?.8:.55)
+ );
+}
 
 // Оглушение противника от комбо
 if(currentComboStep===1){
