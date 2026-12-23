@@ -1684,13 +1684,53 @@ function playFinisherSound(){
 
  
 function finisherShockwave(position,direction){
+ const radius=5;
+ const pushPower=2.8;
+ const waveAngle=Math.PI/2;
+
+ // Отбрасываем ботов перед героем
+ for(const b of bots){
+  if(!b.alive)continue;
+
+  const delta=b.mesh.position.clone().sub(position);
+  const distance=delta.length();
+
+  if(distance>radius || distance<.1)continue;
+
+  const dir=delta.clone().normalize();
+  const dot=dir.dot(direction);
+
+  if(dot<Math.cos(waveAngle/2))continue;
+
+  const force=pushPower*(1-distance/radius);
+
+  b.mesh.position.add(
+   dir.multiplyScalar(force)
+  );
+
+  hitFlash(b.mesh);
+  swordSparks(getChestPosition(b.mesh));
+
+  b.hp-=damage*.5;
+  showDamageNumber(b.mesh,damage*.5);
+
+  if(b.hp<=0){
+   b.hp=0;
+   b.alive=false;
+   b.respawn=30;
+
+   score++;
+   coins+=10;
+   localStorage.setItem('heroCoins',String(coins));
+   coinsText.textContent='🪙 '+coins;
+   hud();
+   say('ПРОТИВНИК ПОБЕЖДЁН ВОЛНОЙ! +10 МОНЕТ',1500);
+  }
+ }
+
+ // Визуальная полукруглая волна
  const geometry=new THREE.RingGeometry(
-  .15,
-  .35,
-  48,
-  1,
-  -Math.PI/2,
-  Math.PI
+  .15,.35,48,1,-Math.PI/2,Math.PI
  );
 
  const material=new THREE.MeshBasicMaterial({
@@ -1720,7 +1760,6 @@ function finisherShockwave(position,direction){
 
  function animateWave(){
   life+=.016;
-
   const progress=Math.min(life/duration,1);
   const scale=.5+progress*5;
 
