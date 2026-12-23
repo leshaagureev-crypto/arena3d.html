@@ -2610,6 +2610,12 @@ for(const b of bots){
 
  b.cooldown-=dt;
 
+// Проверка оглушения
+if(b.stunTimer>0){
+ b.stunTimer-=dt;
+ continue;
+}
+
  const dx=player.position.x-b.mesh.position.x;
  const dz=player.position.z-b.mesh.position.z;
  const d=Math.hypot(dx,dz);
