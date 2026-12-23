@@ -1172,13 +1172,6 @@ function playAnimation(actor,kind,fade=.18){
  next.fadeIn(fade).play();
 
  data.currentAction=next;
-if(
- clipName==='Hit_A'||
- clipName==='Hit_B'||
- clipName==='Dodge_Backward'
-){
- say('АНИМАЦИЯ: '+clipName,700);
-}
 }
 
 
@@ -2880,7 +2873,6 @@ if(b.stunTimer>0){
 
    }else{
 
-   say('ТЕБЯ АТАКУЮТ!',650);
    playAnimation(player,'Hit',.08);
 
   }
