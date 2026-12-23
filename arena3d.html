@@ -1715,9 +1715,8 @@ function finisherShockwave(position,direction){
 
   const force=pushPower*(1-distance/radius);
 
-  b.mesh.position.add(
-   dir.multiplyScalar(force)
-  );
+ b.mesh.position.x+=dir.x*force;
+b.mesh.position.z+=dir.z*force;
 
   hitFlash(b.mesh);
   swordSparks(getChestPosition(b.mesh));
