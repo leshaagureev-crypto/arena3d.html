@@ -2951,15 +2951,19 @@ camera.lookAt(
  player.position.z
 );
 
-
-} // Закрываем if(!gameOver)
 renderer.render(scene,camera);
-} // Закрываем функцию animate
+}
+
 addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
 });
-hud();say('АРЕНА ГОТОВА! ПОБЕДИ И ВЕРНИСЬ ЗА ЛЕЧЕНИЕМ.',2300);animate();
+
+hud();
+say('АРЕНА ГОТОВА! ПОБЕДИ И ВЕРНИСЬ ЗА ЛЕЧЕНИЕМ.',2300);
+animate();
 </script>
 </body>
 </html>
