@@ -480,6 +480,8 @@ const shopCoins=document.getElementById('shopCoins');
 
 const inventoryButton=document.getElementById('inventoryButton');
 const inventoryPanel=document.getElementById('inventoryPanel');
+const inventoryGrid=document.getElementById('inventoryGrid');
+let inventoryItems=JSON.parse(localStorage.getItem('inventoryItems')||'[]');
 const closeInventory=document.getElementById('closeInventory');
 
 inventoryButton.addEventListener('click',()=>{
