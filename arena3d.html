@@ -2165,6 +2165,15 @@ if(currentComboStep===3){
  dir.multiplyScalar(currentComboStep===3?1.5:currentComboStep===2?.8:.55)
 );
 
+// Оглушение противника от комбо
+if(currentComboStep===1){
+ b.stunTimer=.25;
+}else if(currentComboStep===2){
+ b.stunTimer=.55;
+}else{
+ b.stunTimer=1.2;
+}
+
     if(b.hp<=0){
      if(navigator.vibrate)navigator.vibrate([70,35,110]);
 
