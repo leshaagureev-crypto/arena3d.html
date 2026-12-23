@@ -1737,6 +1737,9 @@ function finisherShockwave(position,direction){
    b.alive=false;
    b.respawn=30;
 
+   // Запускаем случайную анимацию смерти
+   playRandomDeath(b.mesh,.12);
+
    score++;
    coins+=10;
    localStorage.setItem('heroCoins',String(coins));
