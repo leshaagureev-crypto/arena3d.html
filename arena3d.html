@@ -598,13 +598,13 @@ function addInventoryItem(name,icon){
   return false;
  }
 
-addInventoryItem('Железный меч','⚔️');
-
  inventoryItems.push({name,icon});
  saveInventory();
  renderInventory();
  return true;
 }
+
+addInventoryItem('Железный меч','⚔️');
 
 function updateShop(){
  shopCoins.textContent=coins;
