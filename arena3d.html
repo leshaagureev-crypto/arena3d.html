@@ -2225,17 +2225,17 @@ if(currentComboStep===3){
  );
 }
 
-// Оглушение противника от комбо
-if(currentComboStep===1){
- b.stunTimer=.25;
-}else if(currentComboStep===2){
- b.stunTimer=.55;
-}else{
- b.stunTimer=1.2;
-}
+// Реакция на первые два удара
+if(currentComboStep!==3){
 
-// Переключаем бота на анимацию получения удара
-playAnimation(b.mesh,'Hit',.1);
+ if(currentComboStep===1){
+  b.stunTimer=.25;
+ }else{
+  b.stunTimer=.55;
+ }
+
+ playAnimation(b.mesh,'Hit',.1);
+}
 
     if(b.hp<=0){
      if(navigator.vibrate)navigator.vibrate([70,35,110]);
@@ -2287,7 +2287,7 @@ if(Math.random()<0.35){
      hud();
      say('ПРОТИВНИК ПОБЕЖДЁН! +10 МОНЕТ',1500);
     
-}else{
+}else if(currentComboStep!==3){
  const hitType=Math.random()<.5?'Hit_A':'Hit_B';
 
  playAnimation(b.mesh,hitType,.08);
