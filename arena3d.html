@@ -592,6 +592,18 @@ function renderInventory(){
 
 renderInventory();
 
+function addInventoryItem(name,icon){
+ if(inventoryItems.length>=20){
+  say('ИНВЕНТАРЬ ПОЛОН!',1500);
+  return false;
+ }
+
+ inventoryItems.push({name,icon});
+ saveInventory();
+ renderInventory();
+ return true;
+}
+
 function updateShop(){
  shopCoins.textContent=coins;
 
