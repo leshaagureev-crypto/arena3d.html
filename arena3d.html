@@ -2070,10 +2070,18 @@ comboTimer=1.3;
 swordSparks(getChestPosition(b.mesh));
 if(currentComboStep===3){
  swordSparks(getChestPosition(b.mesh));
- const waveOrigin=player.position.clone()
- .add(forward.clone().multiplyScalar(.8));
+const waveDirection=new THREE.Vector3(
+ forward.x,
+ 0,
+ forward.z
+).normalize();
 
-finisherShockwave(waveOrigin,forward);
+const waveOrigin=player.position.clone()
+ .add(waveDirection.clone().multiplyScalar(.8));
+
+waveOrigin.y=1.2;
+
+finisherShockwave(waveOrigin,waveDirection);
  if(navigator.vibrate)navigator.vibrate([45,25,90]);
 }
 if(currentComboStep===3){
