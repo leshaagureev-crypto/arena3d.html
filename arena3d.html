@@ -1762,8 +1762,8 @@ const ring=new THREE.Mesh(geometry,material);
 
 // Поворачиваем дугу по направлению героя
 const waveYaw=Math.atan2(
- -direction.x,
- -direction.z
+ direction.x,
+ direction.z
 );
 
 ring.rotation.set(-Math.PI/2,waveYaw,0);
