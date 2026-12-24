@@ -506,12 +506,294 @@ button#restart{
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
+<script src="https://unpkg.com/@colyseus/sdk@0.18.10/dist/colyseus.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
 const MODEL_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/knight-model.glb';
+// ===== ARENA ONLINE: подключение к серверу =====
+const onlineClient = new Colyseus.Client("http://localhost:2567");
+
+let onlineRoom = null;
+let onlineConnected = false;
+
+// Удалённые игроки Arena Online
+const remotePlayers = new Map();
+let lastOnlineSend = 0;
+let modelTemplate = null;
+let modelClips = [];
+let modelReady = false;
+let health = 100;
+let maxHealth = 100;
+let score = 0;
+let coins = Number(localStorage.getItem('heroCoins') || 0);
+let gameOver = false;
+
+async function connectToArenaOnline() {
+  try {
+    onlineRoom = await onlineClient.joinOrCreate("my_room", {
+  name: localStorage.getItem('heroNickname') || 'Hero'
+});
+
+    onlineConnected = true;
+    // Синхронизация удалённых игроков
+const syncOnlinePlayers = (state) => {
+  if (!state || !state.players) return;
+
+  state.players.forEach((remoteData, sessionId) => {
+
+    if (sessionId === onlineRoom.sessionId) {
+      if (typeof remoteData.hp === 'number') {
+        health = remoteData.hp;
+        hud();
+
+        if (health <= 0 && !gameOver) {
+          endGame();
+        }
+      }
+      return;
+    }
+
+    let entry = remotePlayers.get(sessionId);
+
+    if (!entry || !entry.mesh) {
+      if (modelReady) {
+        createRemoteFighter(sessionId, remoteData);
+      } else {
+        remotePlayers.set(sessionId, remoteData);
+      }
+    } else {
+      entry.data = remoteData;
+      if (entry.attackUntil && performance.now() < entry.attackUntil) {
+}
+
+      // Обновление здоровья
+      const hp = Math.max(0, Math.min(100, remoteData.hp ?? 100));
+
+      if (entry.hpCtx && entry.hpTexture && entry.currentHp !== hp) {
+        entry.currentHp = hp;
+
+        entry.hpCtx.clearRect(0, 0, 256, 32);
+        entry.hpCtx.fillStyle = '#401820';
+        entry.hpCtx.fillRect(0, 0, 256, 32);
+
+        entry.hpCtx.fillStyle =
+          hp > 50 ? '#35e66b' : hp > 25 ? '#ffc247' : '#ff4545';
+
+        entry.hpCtx.fillRect(3, 3, 250 * hp / 100, 26);
+        entry.hpTexture.needsUpdate = true;
+      }
+
+      // Позиция и поворот
+      entry.targetPosition = new THREE.Vector3(
+        remoteData.x,
+        remoteData.y,
+        remoteData.z
+      );
+
+      entry.targetRotation = remoteData.rotation;
+
+      // Смерть
+      if (hp <= 0) {
+        if (!entry.isDead) {
+          entry.isDead = true;
+          entry.currentAnimation = 'Death';
+
+          playAnimation(entry.mesh, 'Death', .15);
+
+          console.log('☠️ Онлайн-рыцарь погиб:', remoteData.name);
+        }
+
+      } else {
+
+        // Возрождение
+        if (entry.isDead) {
+          entry.isDead = false;
+
+          const data = entry.mesh.userData;
+
+          if (data.currentAction) {
+            data.currentAction.stop();
+            data.currentAction.enabled = false;
+            data.currentAction = null;
+          }
+
+          playAnimation(entry.mesh, 'Idle', .15);
+          entry.currentAnimation = 'Idle';
+          entry.mesh.visible = true;
+
+          console.log('⚔️ Онлайн-рыцарь вернулся к жизни:', remoteData.name);
+        }
+
+        // Обычная анимация
+        if (!entry.isDead) {
+
+          if (entry.hitUntil && performance.now() < entry.hitUntil) {
+            // Не перебиваем получение удара
+} else if (entry.attackUntil && performance.now() < entry.attackUntil) {
+
+  // Переключаем только нижний слой, не трогая удар руками
+  const actor = entry.mesh;
+  const data = actor.userData;
+
+  const lowerKey = remoteData.moving ? 'runLower' : 'idleLower';
+
+  if (
+    data.lowerLayerKey !== lowerKey &&
+    data.layerActions?.[lowerKey]
+  ) {
+    playLayerAnimation(
+      actor,
+      lowerKey,
+      'lower',
+      true,
+      .12
+    );
+  }
+
+} else {
+            entry.hitUntil = 0;
+            entry.attackUntil = 0;
+
+const nextAnimation = remoteData.moving ? 'Run' : 'Idle';
+
+if (entry.currentAnimation !== nextAnimation) {
+  const data = entry.mesh.userData;
+
+// Полностью останавливаем старые слои перед обычной анимацией
+if (data.layerActions) {
+  for (const action of Object.values(data.layerActions)) {
+    action.stop();
+    action.enabled = false;
+  }
+}
+
+  data.upperLayerKey = null;
+  data.lowerLayerKey = null;
+
+  playAnimation(entry.mesh, nextAnimation, .15);
+  entry.currentAnimation = nextAnimation;
+}
+          }
+        }
+      }
+    }
+  });
+
+  // Удаление отключившихся игроков
+  for (const [sessionId, entry] of remotePlayers) {
+    if (!state.players.has(sessionId)) {
+      if (entry && entry.mesh) {
+        scene.remove(entry.mesh);
+      }
+
+      remotePlayers.delete(sessionId);
+      console.log('Другой рыцарь отключился:', sessionId);
+    }
+  }
+};
+
+onlineRoom.onStateChange(syncOnlinePlayers);
+
+onlineRoom.onMessage("playerHit", ({ sessionId }) => {
+
+  // Определяем, кого ударили
+  const isLocal = sessionId === onlineRoom.sessionId;
+  const entry = isLocal ? null : remotePlayers.get(sessionId);
+
+  const actor = isLocal ? player : entry?.mesh;
+
+  if (!actor || (!isLocal && entry.isDead)) return;
+
+  // Останавливаем слои анимации
+  const data = actor.userData;
+
+  if (data.layerActions) {
+    for (const action of Object.values(data.layerActions)) {
+      action.fadeOut(0.08);
+    }
+  }
+
+  data.upperLayerKey = null;
+  data.lowerLayerKey = null;
+
+  // Запускаем реакцию на удар
+  playAnimation(actor, 'BlockHit', .08);
+
+  if (isLocal) {
+    playerHitUntil = performance.now() + 700;
+    playerState = 'Hit';
+    console.log("💥 Нашего рыцаря ударили!");
+  } else {
+    entry.hitUntil = performance.now() + 700;
+    entry.currentAnimation = 'Hit';
+    console.log("💥 Ударили онлайн-рыцаря:", entry.data.name);
+  }
+});
+
+onlineRoom.onMessage("playerAttack", ({ sessionId }) => {
+  const entry = remotePlayers.get(sessionId);
+
+  if (!entry || !entry.mesh || entry.isDead) return;
+
+  const actor = entry.mesh;
+  const data = actor.userData;
+
+  if (!data.layerActions || !data.layerActions.attackUpper) {
+    playAnimation(actor, 'Attack', .08);
+    return;
+  }
+
+  entry.currentAnimation = 'Attack';
+  entry.attackUntil = performance.now() + 750;
+startLayerMode(actor);
+  const moving = !!entry.data.moving;
+
+  playLayerAnimation(
+    actor,
+    moving ? 'runLower' : 'idleLower',
+    'lower',
+    true,
+    .08
+  );
+
+  playLayerAnimation(
+    actor,
+    'attackUpper',
+    'upper',
+    false,
+    .06
+  );
+
+  console.log("⚔️ Онлайн-игрок атакует:", entry.data.name);
+});
+
+// Проверяем уже полученное состояние
+if (onlineRoom.state) {
+  syncOnlinePlayers(onlineRoom.state);
+}
+
+    console.log("⚔️ ARENA ONLINE: подключено!");
+    console.log("Room ID:", onlineRoom.roomId);
+    console.log("Session ID:", onlineRoom.sessionId);
+
+    onlineRoom.onLeave((code) => {
+      onlineConnected = false;
+      console.log("Соединение с Arena потеряно:", code);
+    });
+
+    onlineRoom.onError((code, message) => {
+      console.error("Ошибка Arena Online:", code, message);
+    });
+
+  } catch (error) {
+    onlineConnected = false;
+    console.error("Не удалось подключиться к Arena Online:", error);
+  }
+}
+
 const root=document.getElementById('game');
 const banner=document.getElementById('banner');
 const healthFill=document.getElementById('healthFill');
@@ -578,6 +860,7 @@ startGameButton.addEventListener('click',()=>{
  }
 
  localStorage.setItem('heroNickname',nickname);
+ connectToArenaOnline();
 gameStarted=true;
  mainMenu.style.display='none';
 });
@@ -605,7 +888,7 @@ let healthLevel=Number(localStorage.getItem('healthLevel')||0);
 let speedLevel=Number(localStorage.getItem('speedLevel')||0);
 
 let damage=1+damageLevel+swordLevel*2;
-let maxHealth=100+healthLevel*25;
+maxHealth=100+healthLevel*25;
 let moveSpeed=5+speedLevel*.6;
 
 const upgradeCosts={
@@ -879,17 +1162,898 @@ renderer.domElement.addEventListener('touchend',e=>{
 scene.add(new THREE.HemisphereLight(0xeaf7ff,0x526044,2.15));
 const sun=new THREE.DirectionalLight(0xffffff,2.4);
 sun.position.set(-8,17,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-20;sun.shadow.camera.right=20;sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;
+sun.shadow.camera.left=-100;
+sun.shadow.camera.right=100;
+sun.shadow.camera.top=100;
+sun.shadow.camera.bottom=-100;
+sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
 
 const mat=(c,m=0.05,r=.62)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const grass=mat(0x68885b),stone=mat(0x7d898b),darkStone=mat(0x3d515d),gold=mat(0xf5bd42,.55);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(17,72),grass);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(90,120),grass);
 floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const outer=new THREE.Mesh(new THREE.CircleGeometry(25,72),mat(0x82966b));
+const outer=new THREE.Mesh(new THREE.CircleGeometry(95,120),mat(0x82966b));
 outer.rotation.x=-Math.PI/2;outer.position.y=-.035;outer.receiveShadow=true;scene.add(outer);
+
+let forestLowGrass = null;
+let forestWildGrass = null;
+let forestTreesReady = false;
+let forestGrassPlanted = false;
+
+var mixers = [];
+const fireflyObjects = [];
+const forestWindObjects = [];
+const forestGrassWindObjects = [];
+const sunflowerWindObjects = [];
+const bushWindObjects = [];
+const bushMixers = [];
+
+// ===== СЛУЧАЙНЫЕ ПОДСОЛНУХИ =====
+const sunflowerLoader = new GLTFLoader();
+sunflowerLoader.load('./models/Podsoln.glb', gltf => {
+  const template = gltf.scene;
+
+  const box = new THREE.Box3().setFromObject(template);
+  const size = box.getSize(new THREE.Vector3());
+  const baseScale = 1.5 / Math.max(size.y, 0.001);
+
+  for (let i = 0; i < 18; i++) {
+    let x, z;
+    let safePosition = false;
+
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 20 + Math.random() * 65;
+
+      x = Math.cos(angle) * radius;
+      z = Math.sin(angle) * radius;
+
+      let minDistance = Infinity;
+
+      for (let j = 0; j <= 100; j++) {
+        const p = forestTrailCurve.getPointAt(j / 100);
+        const distance = Math.hypot(x - p.x, z - p.z);
+        minDistance = Math.min(minDistance, distance);
+      }
+
+      if (minDistance > 12) {
+        safePosition = true;
+        break;
+      }
+    }
+
+    if (!safePosition) continue;
+
+    const sunflower = template.clone(true);
+
+    sunflower.scale.setScalar(
+      baseScale * (0.8 + Math.random() * 0.4)
+    );
+
+   sunflower.position.set(
+  x,
+  -box.min.y * baseScale,
+  z
+);
+
+    sunflower.rotation.y = Math.random() * Math.PI * 2;
+
+    sunflower.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+
+    const windPivot = new THREE.Group();
+windPivot.position.copy(sunflower.position);
+
+sunflower.position.set(0, 0, 0);
+windPivot.add(sunflower);
+scene.add(windPivot);
+
+sunflowerWindObjects.push({
+  object: windPivot,
+  phase: Math.random() * Math.PI * 2,
+  speed: 0.7 + Math.random() * 0.6,
+  strength: 0.025 + Math.random() * 0.025
+});
+  }
+
+  console.log('🌻 ПОДСОЛНУХИ РАССАЖЕНЫ ПО ОСТРОВУ!');
+}, undefined, error => {
+  console.error('Ошибка загрузки подсолнухов:', error);
+});
+
+
+// ===== ДЕКОРАТИВНЫЕ КУСТИКИ =====
+const bushLoader = new GLTFLoader();
+
+bushLoader.load('./models/Trava1.glb', gltf => {
+  const template = gltf.scene;
+
+  const box = new THREE.Box3().setFromObject(template);
+  const size = box.getSize(new THREE.Vector3());
+  const baseScale = 0.9 / Math.max(size.y, 0.001);
+
+  for (let i = 0; i < 20; i++) {
+    let x, z;
+    let safePosition = false;
+
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 18 + Math.random() * 67;
+
+      x = Math.cos(angle) * radius;
+      z = Math.sin(angle) * radius;
+
+      let minDistance = Infinity;
+
+      for (let j = 0; j <= 100; j++) {
+        const p = forestTrailCurve.getPointAt(j / 100);
+        const distance = Math.hypot(x - p.x, z - p.z);
+        minDistance = Math.min(minDistance, distance);
+      }
+
+      if (
+        minDistance > 12 &&
+        Math.hypot(x - 3, z - 3) > 5
+      ) {
+        safePosition = true;
+        break;
+      }
+    }
+
+    if (!safePosition) continue;
+
+    const bush = template.clone(true);
+    const scale = baseScale * (0.7 + Math.random() * 0.4);
+
+    bush.scale.setScalar(scale);
+
+    bush.position.set(
+      x,
+      -box.min.y * scale,
+      z
+    );
+
+    bush.rotation.y = Math.random() * Math.PI * 2;
+
+    bush.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+
+    const mixer = new THREE.AnimationMixer(bush);
+
+gltf.animations.forEach(clip => {
+  const action = mixer.clipAction(clip);
+  action.play();
+  action.time = Math.random() * clip.duration;
+});
+
+bushMixers.push(mixer);
+
+scene.add(bush);
+  }
+
+  console.log('🌿 КУСТИКИ ДОБАВЛЕНЫ!');
+}, undefined, error => {
+  console.error('Ошибка загрузки Trava1:', error);
+});
+
 const ring=new THREE.Mesh(new THREE.TorusGeometry(13.2,.16,10,90),gold);
 ring.rotation.x=Math.PI/2;ring.position.y=.07;ring.visible=false;scene.add(ring);
+
+// ===== ИЗВИЛИСТАЯ ЛЕСНАЯ ТРОПА =====
+const forestTrailTexture = new THREE.TextureLoader().load(
+  './models/dirt_diff_1k.webp',
+  () => console.log('🌿 Текстура тропинки загружена!'),
+  undefined,
+  error => console.error('Ошибка текстуры тропинки:', error)
+);
+
+forestTrailTexture.colorSpace = THREE.SRGBColorSpace;
+forestTrailTexture.wrapS = THREE.RepeatWrapping;
+forestTrailTexture.wrapT = THREE.RepeatWrapping;
+
+const forestTrailCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-58, 0, 20),
+  new THREE.Vector3(-43, 0, 9),
+  new THREE.Vector3(-28, 0, 16),
+  new THREE.Vector3(-13, 0, 8),
+  new THREE.Vector3(0, 0, -5),
+  new THREE.Vector3(15, 0, -13),
+  new THREE.Vector3(30, 0, -8),
+  new THREE.Vector3(43, 0, 7),
+  new THREE.Vector3(58, 0, 3)
+]);
+
+// ===== СВЕТЛЯЧКИ В ЛЕСУ =====
+const fireflyCanvas = document.createElement('canvas');
+fireflyCanvas.width = 64;
+fireflyCanvas.height = 64;
+
+const fireflyCtx = fireflyCanvas.getContext('2d');
+const fireflyGradient = fireflyCtx.createRadialGradient(32,32,0,32,32,32);
+
+fireflyGradient.addColorStop(0, 'rgba(255,255,190,1)');
+fireflyGradient.addColorStop(0.2, 'rgba(210,255,100,0.9)');
+fireflyGradient.addColorStop(0.5, 'rgba(150,255,60,0.3)');
+fireflyGradient.addColorStop(1, 'rgba(150,255,60,0)');
+
+fireflyCtx.fillStyle = fireflyGradient;
+fireflyCtx.fillRect(0,0,64,64);
+
+const fireflyTexture = new THREE.CanvasTexture(fireflyCanvas);
+
+for (let i = 0; i < 40; i++) {
+  const material = new THREE.SpriteMaterial({
+    map: fireflyTexture,
+    color: 0xdfff80,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    opacity: 0.8
+  });
+
+  const firefly = new THREE.Sprite(material);
+
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 15 + Math.random() * 55;
+
+  const baseX = Math.cos(angle) * radius;
+  const baseZ = Math.sin(angle) * radius;
+
+  firefly.position.set(
+    baseX,
+    0.6 + Math.random() * 2.5,
+    baseZ
+  );
+
+  const size = 0.12 + Math.random() * 0.12;
+  firefly.scale.set(size,size,1);
+
+  scene.add(firefly);
+
+  fireflyObjects.push({
+    object: firefly,
+    baseX,
+    baseZ,
+    baseY: firefly.position.y,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.4 + Math.random() * 0.8,
+    size
+  });
+}
+
+const forestTrailSegments = 240;
+const forestTrailPositions = [];
+const forestTrailUvs = [];
+const forestTrailIndices = [];
+
+const forestTrailLength = forestTrailCurve.getLength();
+
+for (let i = 0; i <= forestTrailSegments; i++) {
+  const t = i / forestTrailSegments;
+  const point = forestTrailCurve.getPointAt(t);
+  const tangent = forestTrailCurve.getTangentAt(t);
+
+  const side = new THREE.Vector3(
+    tangent.z, 0, -tangent.x
+  ).normalize();
+
+  const irregularWidth =
+    2.8 +
+    Math.sin(i * 0.31) * 0.18 +
+    Math.sin(i * 0.73) * 0.10;
+
+  const left = point.clone().addScaledVector(side, irregularWidth);
+  const right = point.clone().addScaledVector(side, -irregularWidth);
+
+  left.y = 0.035;
+  right.y = 0.035;
+
+  forestTrailPositions.push(
+    left.x, left.y, left.z,
+    right.x, right.y, right.z
+  );
+
+  const v = t * forestTrailLength / 5;
+
+  forestTrailUvs.push(
+    0, v,
+    1, v
+  );
+
+  if (i < forestTrailSegments) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+
+    forestTrailIndices.push(a, b, c, b, d, c);
+  }
+}
+
+const forestTrailGeometry = new THREE.BufferGeometry();
+
+forestTrailGeometry.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(forestTrailPositions, 3)
+);
+
+forestTrailGeometry.setAttribute(
+  'uv',
+  new THREE.Float32BufferAttribute(forestTrailUvs, 2)
+);
+
+forestTrailGeometry.setIndex(forestTrailIndices);
+forestTrailGeometry.computeVertexNormals();
+
+const forestTrailMaterial = new THREE.MeshStandardMaterial({
+  map: forestTrailTexture,
+  roughness: 1,
+  metalness: 0,
+  side: THREE.DoubleSide
+});
+
+const forestTrail = new THREE.Mesh(
+  forestTrailGeometry,
+  forestTrailMaterial
+);
+
+forestTrail.receiveShadow = false;
+forestTrail.castShadow = false;
+
+scene.add(forestTrail);
+
+ // ===== 3D-ТРАВА ВДОЛЬ ЛЕСНОЙ ТРОПЫ =====
+
+const forestPondX = 48;
+const forestPondZ = -48;
+
+const forestPondShore = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 48, 24),
+  new THREE.MeshStandardMaterial({
+    color: 0x4c5946,
+    roughness: 1
+  })
+);
+
+forestPondShore.scale.set(8, 0.22, 6.3);
+forestPondShore.position.set(forestPondX, -0.08, forestPondZ);
+forestPondShore.receiveShadow = true;
+scene.add(forestPondShore);
+
+const forestPondWater = new THREE.Mesh(
+  new THREE.CircleGeometry(1, 64),
+  new THREE.MeshStandardMaterial({
+    color: 0x35aeb0,
+    roughness: 0.18,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.92
+  })
+);
+
+forestPondWater.rotation.x = -Math.PI / 2;
+forestPondWater.scale.set(6.8, 5.2, 1);
+forestPondWater.position.set(forestPondX, 0.045, forestPondZ);
+scene.add(forestPondWater);
+
+const forestPondStoneMaterial = mat(0x68746d, 0.05, 0.85);
+const forestPondStoneGeometry = new THREE.DodecahedronGeometry(0.55, 0);
+
+for (let i = 0; i < 18; i++) {
+  const angle = (i / 18) * Math.PI * 2;
+  const rock = new THREE.Mesh(
+    forestPondStoneGeometry,
+    forestPondStoneMaterial
+  );
+
+  const variation = 0.85 + Math.random() * 0.3;
+
+  rock.position.set(
+    forestPondX + Math.cos(angle) * 7.5,
+    0.12,
+    forestPondZ + Math.sin(angle) * 5.8
+  );
+
+  rock.scale.set(
+    variation * (0.8 + Math.random() * 0.5),
+    variation * (0.6 + Math.random() * 0.5),
+    variation
+  );
+
+  rock.rotation.set(
+    Math.random() * 0.5,
+    Math.random() * Math.PI,
+    Math.random() * 0.5
+  );
+
+  rock.castShadow = true;
+  rock.receiveShadow = true;
+  scene.add(rock);
+}
+
+const forestPondLilyMaterial = mat(0x568b45, 0, 0.9);
+const forestPondLilyGeometry = new THREE.CircleGeometry(0.42, 12);
+
+for (const offset of [
+  [-2.2, -1.2],
+  [1.8, 1.4],
+  [3.1, -2.0]
+]) {
+  const lily = new THREE.Mesh(
+    forestPondLilyGeometry,
+    forestPondLilyMaterial
+  );
+
+  lily.rotation.x = -Math.PI / 2;
+  lily.position.set(
+    forestPondX + offset[0],
+    0.075,
+    forestPondZ + offset[1]
+  );
+
+  scene.add(lily);
+}
+
+const grassLoader = new GLTFLoader();
+
+
+
+function addTrailGrass(gltf, targetHeight, count) {
+  const template = gltf.scene;
+  console.log('🌻 АНИМАЦИИ ПОДСОЛНУХА:', gltf.animations.map(clip => ({
+  name: clip.name,
+  duration: clip.duration
+})));
+
+  const bounds = new THREE.Box3().setFromObject(template);
+  const size = bounds.getSize(new THREE.Vector3());
+
+  const baseScale = targetHeight / Math.max(size.y, 0.001);
+
+  for (let i = 0; i < count; i++) {
+    const t = 0.04 + (i / (count - 1)) * 0.92;
+    const point = forestTrailCurve.getPointAt(t);
+    const tangent = forestTrailCurve.getTangentAt(t);
+
+    const side = new THREE.Vector3(
+      tangent.z, 0, -tangent.x
+    ).normalize();
+
+    const direction = i % 2 === 0 ? 1 : -1;
+    const offset = direction * (3.8 + Math.random() * 1.5);
+
+    const variation = 0.75 + Math.random() * 0.5;
+    const grass = template.clone(true);
+
+    const finalScale = baseScale * variation;
+    grass.scale.setScalar(finalScale);
+
+    grass.position.set(
+      point.x + side.x * offset,
+      -bounds.min.y * finalScale + 0.08,
+      point.z + side.z * offset
+    );
+
+    grass.rotation.y = Math.random() * Math.PI * 2;
+
+    grass.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = false;
+        o.receiveShadow = false;
+      }
+    });
+
+    const windPivot = new THREE.Group();
+    windPivot.position.copy(grass.position);
+
+    grass.position.set(0, 0, 0);
+    windPivot.add(grass);
+
+    scene.add(windPivot);
+
+    forestGrassWindObjects.push({
+      object: windPivot,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.8 + Math.random() * 1.2,
+      strength: 0.025 + Math.random() * 0.025
+    });
+  }
+}
+
+
+// Низкая густая трава
+grassLoader.load('./models/grass-low.glb', gltf => {
+  addTrailGrass(gltf, 0.65, 42);
+  console.log('🌱 НИЗКАЯ ТРАВА ДОБАВЛЕНА!');
+}, undefined, error => {
+  console.error('Ошибка низкой травы:', error);
+});
+
+// Высокая полевая трава
+grassLoader.load('./models/grass-wild.glb', gltf => {
+  addTrailGrass(gltf, 0.95, 42);
+  console.log('🌾 ПОЛЕВАЯ ТРАВА ДОБАВЛЕНА!');
+}, undefined, error => {
+  console.error('Ошибка полевой травы:', error);
+});
+
+
+console.log('🛤️ ЛЕСНАЯ ТРОПА СОЗДАНА!');
+
+
+// ===== ФИОЛЕТОВЫЕ ЖАКАРАНДЫ =====
+const forestTreeInstances = [];
+const JACARANDA_FILES = [
+  './models/Jacaranda_1086.glb'
+];
+
+const jacarandaLoader = new GLTFLoader();
+const jacarandaModels = [];
+let jacarandaFilesLoaded = 0;
+
+function finishJacarandaLoading() {
+
+  if (jacarandaFilesLoaded !== JACARANDA_FILES.length) return;
+
+  if (jacarandaModels.length === 0) {
+    console.error('Не удалось загрузить жакаранды!');
+    return;
+  }
+
+  for (let i = 0; i < 35; i++) {
+
+    const source = jacarandaModels[
+      Math.floor(Math.random() * jacarandaModels.length)
+    ];
+
+    const tree = source.clone(true);
+
+    let treeX = 0;
+    let treeZ = 0;
+    let safePosition = false;
+
+    for (let attempt = 0; attempt < 200; attempt++) {
+
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 35 + Math.random() * 40;
+
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+
+      let minDistance = Infinity;
+
+      for (let j = 0; j <= 100; j++) {
+        const p = forestTrailCurve.getPointAt(j / 100);
+
+        const distance = Math.hypot(x - p.x, z - p.z);
+        minDistance = Math.min(minDistance, distance);
+      }
+
+      if (minDistance > 10) {
+        treeX = x;
+        treeZ = z;
+        safePosition = true;
+        break;
+      }
+      }
+
+    if (!safePosition) continue;
+
+tree.position.set(treeX, 0, treeZ);
+tree.rotation.y = Math.random() * Math.PI * 2;
+tree.scale.multiplyScalar(0.8 + Math.random() * 0.5);
+
+tree.traverse(o => {
+  if (o.isMesh) {
+    o.castShadow = false;
+    o.receiveShadow = false;
+  }
+});
+
+scene.add(tree);
+forestTreeInstances.push(tree);
+}
+
+populateForestGrass();
+
+console.log('💜 СМЕШАННЫЕ ЖАКАРАНДЫ ЗАГРУЖЕНЫ!');
+}
+
+JACARANDA_FILES.forEach(file => {
+
+  jacarandaLoader.load(file, gltf => {
+
+    const template = gltf.scene;
+
+    template.traverse(o => {
+      if (o.isMesh && o.material) {
+        const materials = Array.isArray(o.material)
+          ? o.material
+          : [o.material];
+
+        materials.forEach(m => {
+          if (
+            m.color &&
+            m.color.g > m.color.r * 1.15 &&
+            m.color.g > m.color.b * 1.1
+          ) {
+            m.color.set(0x9b59b6);
+          }
+        });
+      }
+    });
+
+    const bounds = new THREE.Box3().setFromObject(template);
+    const size = bounds.getSize(new THREE.Vector3());
+
+    const scale = 6 / Math.max(size.y, 0.001);
+
+    template.scale.setScalar(scale);
+
+    const scaledBounds = new THREE.Box3().setFromObject(template);
+    template.position.y -= scaledBounds.min.y;
+
+    jacarandaModels.push(template);
+    jacarandaFilesLoaded++;
+
+    finishJacarandaLoading();
+
+  }, undefined, error => {
+
+    console.error('Ошибка загрузки жакаранды:', file, error);
+
+    jacarandaFilesLoaded++;
+    finishJacarandaLoading();
+
+  });
+
+
+});
+
+const treeLoader = new GLTFLoader();
+
+// ===== ТРАВА ВОКРУГ ЛЕСНЫХ ДЕРЕВЬЕВ =====
+
+const forestGrassLoader = new GLTFLoader();
+
+
+function registerForestWind(tree) {
+  tree.traverse(o => {
+    if (o.isMesh) {
+      forestWindObjects.push({
+        object: o,
+        baseRotation: o.rotation.z,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.7 + Math.random() * 0.5,
+        strength: 0.015 + Math.random() * 0.015
+      });
+    }
+  });
+}
+
+function plantGrassAroundTrees(tree, low, wild) {
+  const treeScale = tree.scale.x;
+
+  for (let i = 0; i < 18; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 2.0 + Math.random() * 2.2;
+
+    const source = Math.random() < 0.5 ? low : wild;
+    const grassHeight = source === low ? 0.08 : 0.35;
+    if (!source) continue;
+
+    const grass = source.clone(true);
+    const scale = 0.45 + Math.random() * 0.4;
+
+    grass.scale.multiplyScalar(scale);
+
+    grass.position.set(
+  tree.position.x + Math.cos(angle) * radius * treeScale,
+  grassHeight,
+  tree.position.z + Math.sin(angle) * radius * treeScale
+);
+
+   grass.rotation.y = Math.random() * Math.PI * 2;
+
+const windPivot = new THREE.Group();
+windPivot.position.copy(grass.position);
+
+grass.position.set(0, 0, 0);
+windPivot.add(grass);
+
+scene.add(windPivot);
+
+forestGrassWindObjects.push({
+  object: windPivot,
+  phase: Math.random() * Math.PI * 2,
+  speed: 1.8 + Math.random() * 1.2,
+  strength: 0.10 + Math.random() * 0.06
+});
+
+    grass.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = false;
+        o.receiveShadow = false;
+      }
+    });
+
+  }
+}
+
+function populateForestGrass() {
+  if (!forestLowGrass || !forestWildGrass) return;
+
+  for (const tree of forestTreeInstances) {
+
+    if (tree.userData.grassPlanted) continue;
+
+    plantGrassAroundTrees(
+      tree,
+      forestLowGrass,
+      forestWildGrass
+    );
+
+    tree.userData.grassPlanted = true;
+  }
+
+  forestGrassPlanted = true;
+
+  console.log('🌳 ТРАВА ПОСАЖЕНА ВОКРУГ ВСЕХ ДЕРЕВЬЕВ!');
+}
+
+forestGrassLoader.load('./models/grass-low.glb', gltf => {
+  forestLowGrass = gltf.scene;
+  populateForestGrass();
+  console.log('🌱 ЛЕСНАЯ НИЗКАЯ ТРАВА ЗАГРУЖЕНА');
+});
+
+forestGrassLoader.load('./models/grass-wild.glb', gltf => {
+  forestWildGrass = gltf.scene;
+  populateForestGrass();
+  console.log('🌾 ЛЕСНАЯ ПОЛЕВАЯ ТРАВА ЗАГРУЖЕНА');
+});
+
+
+
+
+const FOREST_TREE_FILES = [
+  './models/Dub.glb',
+  './models/Dub.glb',
+  './models/Dub.glb',
+  './models/Dub1.glb',
+  './models/Dub1.glb',
+  './models/Dub1.glb',
+  './models/Dub2.glb',
+  './models/Dub2.glb',
+  './models/Dub2.glb',
+  './models/Dub3.glb',
+  './models/Dub3.glb',
+  './models/Dub3.glb',
+  './models/Dub4.glb',
+  './models/Dub4.glb',
+  './models/Dub4.glb',
+  './models/Elka.glb',
+  './models/Iva.glb',
+  './models/Peach_1187.glb'
+];
+
+
+const forestTreeModels = [];
+let forestTreeFilesLoaded = 0;
+
+function finishForestTreeLoading() {
+  if (forestTreeFilesLoaded !== FOREST_TREE_FILES.length) return;
+
+  if (forestTreeModels.length === 0) {
+    console.error('Не удалось загрузить ни одной модели дерева!');
+    return;
+  }
+
+  for (let i = 0; i < 35; i++) {
+
+    const source = forestTreeModels[
+      Math.floor(Math.random() * forestTreeModels.length)
+    ];
+
+    const tree = source.clone(true);
+
+    let treeX = 0;
+    let treeZ = 0;
+    let safePosition = false;
+
+    for (let attempt = 0; attempt < 200; attempt++) {
+
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 30 + Math.random() * 45;
+
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+
+      let minDistance = Infinity;
+
+      for (let j = 0; j <= 100; j++) {
+        const p = forestTrailCurve.getPointAt(j / 100);
+
+        const distance = Math.hypot(
+          x - p.x,
+          z - p.z
+        );
+
+        minDistance = Math.min(minDistance, distance);
+      }
+
+      if (minDistance > 9) {
+        treeX = x;
+        treeZ = z;
+        safePosition = true;
+        break;
+      }
+    }
+
+    if (!safePosition) continue;
+
+    tree.position.set(treeX, 0, treeZ);
+    tree.rotation.y = Math.random() * Math.PI * 2;
+   tree.scale.multiplyScalar((source.userData.isElka === true ? 3.0 : 0.8 + Math.random() * 0.5) * 1.15);
+
+    tree.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = false;
+        o.receiveShadow = false;
+      }
+    });
+
+    scene.add(tree);
+forestTreeInstances.push(tree);
+registerForestWind(tree);
+  }
+
+  forestTreesReady = true;
+  populateForestGrass();
+
+  console.log('🌲 СМЕШАННЫЙ ЛЕС ARENA ЗАГРУЖЕН!');
+}
+
+FOREST_TREE_FILES.forEach(file => {
+
+  treeLoader.load(file, gltf => {
+
+    const treeTemplate = gltf.scene;
+    treeTemplate.userData.isElka = file.includes('Elka.glb');
+
+    const bounds = new THREE.Box3().setFromObject(treeTemplate);
+    const size = bounds.getSize(new THREE.Vector3());
+
+    const treeScale = (file.includes('Elka.glb') ? 7.5 : 5) / Math.max(size.y, 0.001);
+
+    treeTemplate.scale.setScalar(treeScale);
+    treeTemplate.position.y = -bounds.min.y * treeScale;
+
+    forestTreeModels.push(treeTemplate);
+    forestTreeFilesLoaded++;
+
+    finishForestTreeLoading();
+
+  }, undefined, error => {
+
+    console.error('Ошибка загрузки дерева:', file, error);
+
+    forestTreeFilesLoaded++;
+    finishForestTreeLoading();
+
+  });
+
+});
+
 
 const BIG_ROCK_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/100d39707cbf4470af6ba0aad1fef88e.glb';
 
@@ -938,10 +2102,10 @@ function prepareBigRock(gltf){
    segment.add(rock);
 
    segment.position.set(
-    Math.cos(a)*14.2,
-    -1.4,
-    Math.sin(a)*14.2
-   );
+ Math.cos(a)*82,
+ -1.4,
+ Math.sin(a)*82
+);
 
    segment.rotation.y=-a;
 scene.add(segment);
@@ -977,35 +2141,82 @@ new GLTFLoader().load(SMALL_ROCK_URL,gltf=>{
 
  const baseScale=0.65/Math.max(size.y,0.001);
 
- for(let i=0;i<18;i++){
-  const a=i*2.4;
-  const r=10+(i%4)*0.7;
+ const rockCount = 72;
 
-  const rock=rockTemplate.clone(true);
-  rock.scale.setScalar(baseScale*(0.75+Math.random()*0.5));
+for(let i=0;i<rockCount;i++){
+
+  const t = 0.035 + (i/(rockCount-1))*0.93;
+
+  const point = forestTrailCurve.getPointAt(t);
+  const tangent = forestTrailCurve.getTangentAt(t);
+
+  const side = new THREE.Vector3(
+    tangent.z, 0, -tangent.x
+  ).normalize();
+
+  const direction = i%2===0 ? 1 : -1;
+  const offset = direction*(3.05+Math.random()*0.45);
+
+  const rock = rockTemplate.clone(true);
+const cartoonColors = [
+  0xd8c6a5,
+  0xe2d1b5,
+  0xb9c9cf,
+  0xc5b8d8,
+  0xd4d0bd,
+  0xaebfc0
+];
+
+const rockColor = cartoonColors[
+  Math.floor(Math.random()*cartoonColors.length)
+];
+
+rock.traverse(o=>{
+  if(o.isMesh){
+    const applyStyle = material => {
+      const m = material.clone();
+      m.color.set(rockColor);
+      m.map = null;
+      m.roughness = 1;
+      m.metalness = 0;
+      m.flatShading = true;
+      m.needsUpdate = true;
+      return m;
+    };
+
+    o.material = Array.isArray(o.material)
+      ? o.material.map(applyStyle)
+      : applyStyle(o.material);
+  }
+});
+  const scale = baseScale*(0.75+Math.random()*0.65);
+  rock.scale.setScalar(scale);
 
   rock.position.set(
-   Math.cos(a)*r-center.x*rock.scale.x,
-   -bounds.min.y*rock.scale.y,
-   Math.sin(a)*r-center.z*rock.scale.z
+    point.x + side.x*offset - center.x*scale,
+    -bounds.min.y*scale,
+    point.z + side.z*offset - center.z*scale
   );
 
-  rock.rotation.y=Math.random()*Math.PI*2;
+  rock.rotation.y = Math.random()*Math.PI*2;
+  rock.rotation.x = (Math.random()-0.5)*0.25;
+  rock.rotation.z = (Math.random()-0.5)*0.2;
 
   rock.traverse(o=>{
-   if(o.isMesh){
-    o.castShadow=true;
-    o.receiveShadow=true;
-   }
+    if(o.isMesh){
+      o.castShadow=true;
+      o.receiveShadow=true;
+    }
   });
 
   scene.add(rock);
+
   obstacles.push({
- x:rock.position.x,
- z:rock.position.z,
- radius:0.65
-});
- }
+    x:rock.position.x,
+    z:rock.position.z,
+    radius:0.45
+  });
+}
  console.log('НОВЫЕ КАМНИ ДОБАВЛЕНЫ!');
 },undefined,error=>{
  console.error('ОШИБКА ЗАГРУЗКИ КАМНЕЙ:',error);
@@ -1027,9 +2238,10 @@ healStation.add(crossV,crossH);scene.add(healStation);
 const healLight=new THREE.PointLight(0x3cff91,1.8,5);healLight.position.set(-6,1.4,0);scene.add(healLight);
 let healCooldown=0,healPulse=0;
 
-let modelTemplate=null,modelClips=[],modelReady=false;
-const mixers=[];
+// Объявляем до функций, которые используют эти переменные
+
 const obstacles=[];
+console.log("ПРОВЕРКА ПРЕПЯТСТВИЙ", obstacles);
 const loader=new GLTFLoader();
 let modelLoadFailed=false;
 
@@ -1077,6 +2289,7 @@ function createFighter(color,accent,isPlayer=false){
  if(modelTemplate && modelClips.length){
   const mixer=new THREE.AnimationMixer(model);
   holder.userData.mixer=mixer;
+  console.log('ПРОВЕРКА MIXERS:', mixers);
   mixers.push(mixer);
   const actions={};
   for(const clip of modelClips) actions[clip.name]=mixer.clipAction(clip);
@@ -1133,6 +2346,7 @@ const once=
   kind==='Attack'||
   kind==='BlockStart'||
   kind==='BlockHit'||
+  kind==='Hit'||
   kind==='Death';
 
  next.setLoop(
@@ -1251,7 +2465,12 @@ if(currentKey===key && key==='block' && next.enabled)return;
 
  if(current && current!==next){
   current.fadeOut(fade);
- }
+
+  if (layer === 'lower') {
+    current.stop();
+    current.enabled = false;
+  }
+}
 
  next.reset();
  next.enabled=true;
@@ -1276,7 +2495,7 @@ function startLayerMode(actor){
  if(!data)return;
 
  if(data.currentAction){
-  data.currentAction.fadeOut(.12);
+  data.currentAction.fadeOut(.08);
   data.currentAction=null;
  }
 }
@@ -1284,9 +2503,272 @@ function startLayerMode(actor){
 const player=createFighter(0x2674df,0xf6c64e,true);
 player.position.set(0,0,3);scene.add(player);
 
+// ===== КОСТЁР РЯДОМ СО СПАВНОМ =====
+let campfireFlames = [];
+let campfireSmoke = [];
+let campfireFireGroup = null;
+const decorationLoader = new GLTFLoader();
+
+decorationLoader.load('./models/Koster.glb', gltf => {
+  const campfire = gltf.scene;
+  if (gltf.animations.length > 0) {
+  const campfireMixer = new THREE.AnimationMixer(campfire);
+
+  gltf.animations.forEach(clip => {
+    const action = campfireMixer.clipAction(clip);
+    action.play();
+    action.time = Math.random() * clip.duration;
+  });
+
+  mixers.push(campfireMixer);
+}
+
+  const box = new THREE.Box3().setFromObject(campfire);
+  const size = box.getSize(new THREE.Vector3());
+  const scale = 0.95 / Math.max(size.y, 0.001);
+
+  campfire.scale.setScalar(scale);
+  campfire.position.set(3, 0, 3);
+
+  const scaledBox = new THREE.Box3().setFromObject(campfire);
+  campfire.position.y -= scaledBox.min.y;
+
+  campfire.rotation.y = Math.random() * Math.PI * 2;
+
+  campfire.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+
+  scene.add(campfire);
+  campfireFireGroup = new THREE.Group();
+campfireFireGroup.position.set(
+  campfire.position.x,
+  campfire.position.y + 0.12,
+  campfire.position.z
+);
+scene.add(campfireFireGroup);
+
+function createFireTexture(color1, color2) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(64, 70, 5, 64, 64, 62);
+
+  gradient.addColorStop(0, color1);
+  gradient.addColorStop(0.45, color2);
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const flameTexture = createFireTexture(
+  'rgba(255,255,190,1)',
+  'rgba(255,75,0,0.8)'
+);
+
+const smokeTexture = createFireTexture(
+  'rgba(190,190,190,0.35)',
+  'rgba(100,100,100,0.2)'
+);
+
+for (let i = 0; i < 12; i++) {
+  const material = new THREE.SpriteMaterial({
+    map: flameTexture,
+    color: i % 3 === 0 ? 0xffe45c : 0xff6a00,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+
+  const flame = new THREE.Sprite(material);
+  flame.position.set(
+    (Math.random() - 0.5) * 0.35,
+    Math.random() * 0.45,
+    (Math.random() - 0.5) * 0.35
+  );
+
+  const s = 0.35 + Math.random() * 0.3;
+  flame.scale.set(s, s * 1.6, 1);
+
+  campfireFireGroup.add(flame);
+
+  campfireFlames.push({
+    object: flame,
+    phase: Math.random() * Math.PI * 2,
+    speed: 2 + Math.random() * 3,
+    baseX: flame.position.x,
+    baseZ: flame.position.z
+  });
+}
+
+for (let i = 0; i < 10; i++) {
+  const material = new THREE.SpriteMaterial({
+    map: smokeTexture,
+    color: 0xaaa9a5,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+
+  const smoke = new THREE.Sprite(material);
+  smoke.scale.set(0.35, 0.45, 1);
+  campfireFireGroup.add(smoke);
+
+  campfireSmoke.push({
+    object: smoke,
+    phase: Math.random() * Math.PI * 2,
+    offset: Math.random()
+  });
+}
+}, undefined, error => {
+  console.error('Ошибка загрузки костра:', error);
+});
+
 const botPalette=[[0xd94b3e,0xffc44f],[0x8d55c7,0x55d9df],[0x279b78,0xf1ce50],[0xc47b28,0xeeeeee]];
 const bots=[];
-for(let i=0;i<4;i++){
+
+// ===== УДАЛЁННЫЕ ИГРОКИ ARENA ONLINE =====
+function createRemoteFighter(sessionId, remoteData) {
+  const existing = remotePlayers.get(sessionId);
+if (existing && existing.mesh) return;
+
+  const remote = createFighter(0x2674df, 0xf6c64e);
+  // ===== СЛОИ АНИМАЦИИ УДАЛЁННОГО РЫЦАРЯ =====
+const remoteMixer = remote.userData.mixer;
+const remoteActions = remote.userData.actions;
+
+if (remoteMixer && remoteActions) {
+  const attackSource =
+    remoteActions['Dualwield_Melee_Attack_Chop']?.getClip() ||
+    remoteActions['Dualwield_Melee_Attack_Slice']?.getClip() ||
+    remoteActions['Dualwield_Melee_Attack_Stab']?.getClip();
+
+  const runSource = remoteActions['Running_A']?.getClip();
+  const idleSource = remoteActions['Idle']?.getClip();
+
+  const remoteLayerClips = {
+    attackUpper: attackSource
+      ? makeFilteredClip(attackSource, 'Remote_Attack_Upper', UPPER_BONES)
+      : null,
+    runLower: runSource
+      ? makeFilteredClip(runSource, 'Remote_Run_Lower', LOWER_BONES)
+      : null,
+    idleLower: idleSource
+      ? makeFilteredClip(idleSource, 'Remote_Idle_Lower', LOWER_BONES)
+      : null
+  };
+
+  remote.userData.layerActions = {};
+
+  for (const [key, clip] of Object.entries(remoteLayerClips)) {
+    if (clip) {
+      remote.userData.layerActions[key] = remoteMixer.clipAction(clip);
+    }
+  }
+  remote.userData.upperLayerKey = null;
+  remote.userData.lowerLayerKey = null;
+}
+  // ===== ИМЯ НАД ГОЛОВОЙ УДАЛЁННОГО ИГРОКА =====
+const nameCanvas = document.createElement('canvas');
+nameCanvas.width = 512;
+nameCanvas.height = 128;
+
+const ctx = nameCanvas.getContext('2d');
+
+ctx.fillStyle = 'rgba(10, 15, 30, 0.8)';
+ctx.beginPath();
+ctx.roundRect(8, 8, 496, 112, 28);
+ctx.fill();
+
+ctx.strokeStyle = '#f6c64e';
+ctx.lineWidth = 5;
+ctx.stroke();
+
+ctx.font = 'bold 48px Arial';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillStyle = '#ffffff';
+ctx.fillText(remoteData.name || 'Hero', 256, 64, 460);
+
+const nameTexture = new THREE.CanvasTexture(nameCanvas);
+const nameMaterial = new THREE.SpriteMaterial({
+  map: nameTexture,
+  transparent: true,
+  depthTest: false
+});
+
+const nameTag = new THREE.Sprite(nameMaterial);
+nameTag.position.set(0, 3, 0);
+nameTag.scale.set(2.8, 0.7, 1);
+remote.add(nameTag);
+// ===== ПОЛОСКА ЗДОРОВЬЯ ОНЛАЙН-ИГРОКА =====
+const hpCanvas = document.createElement('canvas');
+hpCanvas.width = 256;
+hpCanvas.height = 32;
+
+const hpCtx = hpCanvas.getContext('2d');
+
+hpCtx.fillStyle = '#401820';
+hpCtx.fillRect(0, 0, 256, 32);
+
+hpCtx.fillStyle = '#35e66b';
+hpCtx.fillRect(3, 3, 250, 26);
+
+const hpTexture = new THREE.CanvasTexture(hpCanvas);
+
+const hpMaterial = new THREE.SpriteMaterial({
+  map: hpTexture,
+  transparent: true,
+  depthTest: false
+});
+
+const hpBar = new THREE.Sprite(hpMaterial);
+hpBar.position.set(0, 2.45, 0);
+hpBar.scale.set(1.8, 0.23, 1);
+
+remote.add(hpBar);
+  console.log("АНИМАЦИИ УДАЛЁННОГО РЫЦАРЯ:", Object.keys(remote.userData.actions || {}));
+
+  remote.position.set(
+    remoteData.x,
+    remoteData.y,
+    remoteData.z
+  );
+
+  remote.rotation.y = remoteData.rotation;
+
+  scene.add(remote);
+  remotePlayers.set(sessionId, {
+  mesh: remote,
+  data: remoteData,
+  hpCanvas: hpCanvas,
+  hpCtx: hpCtx,
+  hpTexture: hpTexture,
+  hpBar: hpBar,
+  currentHp: remoteData.hp ?? 100,
+  targetPosition: new THREE.Vector3(
+    remoteData.x,
+    remoteData.y,
+    remoteData.z
+  ),
+  targetRotation: remoteData.rotation,
+  currentAnimation: 'Idle'
+});
+
+  console.log("⚔️ 3D-рыцарь создан:", remoteData.name);
+}
+for(let i=0;i<0;i++){
  const a=i/4*Math.PI*2;
  const bot=createFighter(botPalette[i][0],botPalette[i][1]);
  const spawn=new THREE.Vector3(Math.cos(a)*7,0,Math.sin(a)*7-1);
@@ -1305,44 +2787,6 @@ for(let i=0;i<4;i++){
 });
 }
 
-// Загружаем деревья вокруг арены.
-const TREE_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/medieval_labyrinth_-_tree1.glb';
-
-loader.load(TREE_URL,gltf=>{
- const treeTemplate=gltf.scene;
-
- // Подгоняем высоту дерева.
- const bounds=new THREE.Box3().setFromObject(treeTemplate);
- const size=bounds.getSize(new THREE.Vector3());
- treeTemplate.scale.setScalar(4.5/Math.max(size.y,.001));
-
- const scaledBounds=new THREE.Box3().setFromObject(treeTemplate);
- treeTemplate.position.y-=scaledBounds.min.y;
-
- // Расставляем 12 деревьев вокруг арены.
- for(let i=0;i<12;i++){
-  const tree=treeTemplate.clone(true);
-  const a=i/12*Math.PI*2;
-  const r=19.5;
-
-  tree.position.x=Math.cos(a)*r;
-  tree.position.z=Math.sin(a)*r;
-  tree.rotation.y=Math.random()*Math.PI*2;
-
-  tree.traverse(o=>{
-   if(o.isMesh){
-    o.castShadow=true;
-    o.receiveShadow=true;
-   }
-  });
-
-  scene.add(tree);
- }
- console.log('ДЕРЕВЬЯ ЗАГРУЖЕНЫ!');
-},undefined,error=>{
- console.error('ОШИБКА ЗАГРУЗКИ ДЕРЕВЬЕВ:',error);
-});
-
 
  // Загружаем шипованный забор вокруг арены.
 const FENCE_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/medieval_labyrinth_-_spiked_fence.glb';
@@ -1354,7 +2798,7 @@ loader.load(FENCE_URL,gltf=>{
  const center=bounds.getCenter(new THREE.Vector3());
  const fenceLength=bounds.getSize(new THREE.Vector3()).z;
 
- const radius=17.5;
+ const radius=75;
  const count=Math.round(2*Math.PI*radius/fenceLength);
 
  for(let i=0;i<count;i++){
@@ -1375,11 +2819,11 @@ loader.load(FENCE_URL,gltf=>{
   segment.add(model);
 
   const a=i/count*Math.PI*2;
-  segment.position.set(
-   Math.cos(a)*radius,
-   0,
-   Math.sin(a)*radius
-  );
+ segment.position.set(
+ Math.cos(a)*82,
+ -1.4,
+ Math.sin(a)*82
+);
 
   segment.rotation.y=-a;
   scene.add(segment);
@@ -1404,6 +2848,15 @@ for(const clip of modelClips){
  }
 }
  modelReady=true;
+
+ // Создаём рыцарей, подключившихся до загрузки GLB
+for (const [sessionId, entry] of remotePlayers) {
+  if (entry && entry.x !== undefined) {
+    createRemoteFighter(sessionId, entry);
+  } else if (entry && entry.data) {
+    createRemoteFighter(sessionId, entry.data);
+  }
+}
  // Меняем временных персонажей на настоящую модель, сохраняя позиции и параметры.
  const oldPlayer=player.children[0];
  player.remove(oldPlayer);
@@ -1511,8 +2964,9 @@ for(const a of bots){
  say('МОДЕЛЬ НЕ ЗАГРУЗИЛАСЬ — ПРОВЕРЬ ССЫЛКУ GLB',3500);
 });
 
-let health=maxHealth,score=0,coins=Number(localStorage.getItem('heroCoins')||0),gameOver=false,attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
-let playerState='Idle',playerAttackAction=null;
+health=maxHealth;
+let attackCooldown=0,attackTimer=0,moveX=0,moveY=0,stickPointer=null;
+let playerState='Idle',playerAttackAction=null,playerHitUntil=0;
 coinsText.textContent='🪙 '+coins;
 
 // Управление на компьютере: WASD и стрелки.
@@ -2199,8 +3653,12 @@ playLayerAnimation(
  false,
  .06
 );
-
+// Сразу сообщаем серверу об атаке
+if(onlineConnected && onlineRoom){
+  onlineRoom.send("attack");
+}
  setTimeout(()=>{
+
   if(gameOver)return;
 
 const attackRotation=player.rotation.y;
@@ -2406,15 +3864,77 @@ blockButton.addEventListener('pointercancel',()=>{
 
 // Правая кнопка мыши — удар; отключаем системное контекстное меню.
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+let mouseMovedCamera = false;
+let mouseDownX = 0;
+let mouseDownY = 0;
+
 renderer.domElement.addEventListener('mousedown',e=>{
-if(e.button===0){attack();}
+ if(e.button===0){
+  mouseMovedCamera=false;
+  mouseDownX=e.clientX;
+  mouseDownY=e.clientY;
+ }
+
+ if(e.button===2){
+  isBlocking=true;
+ }
 });
 
+renderer.domElement.addEventListener('mouseup',e=>{
+ if(e.button===0){
+  if(!mouseMovedCamera) attack();
+ }
+
+ if(e.button===2){
+  isBlocking=false;
+ }
+});
+addEventListener('blur',()=>{
+ isBlocking=false;
+ mouseCameraActive=false;
+});
+let mouseCameraActive = false;
+
+renderer.domElement.addEventListener('mousemove',e=>{
+ if(!mouseCameraActive)return;
+
+ const dx=e.clientX-mouseDownX;
+ const dy=e.clientY-mouseDownY;
+
+ if(Math.abs(dx)+Math.abs(dy)>3){
+  mouseMovedCamera=true;
+ }
+
+ cameraAngle-=dx*.006;
+ cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
+
+ mouseDownX=e.clientX;
+ mouseDownY=e.clientY;
+});
+
+renderer.domElement.addEventListener('mousedown',e=>{
+ if(e.button===0){
+  mouseCameraActive=true;
+ }
+});
+
+addEventListener('mouseup',()=>{
+ mouseCameraActive=false;
+});
+
+renderer.domElement.addEventListener('mousemove',e=>{
+ const dx=e.movementX;
+ const dy=e.movementY;
+
+ cameraAngle-=dx*.006;
+ cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
+});
  let cameraTouchId=null;
 let cameraTouchX=0;
 let cameraTouchY=0;
 let cameraAngle=0;
 let cameraPitch=.35;
+let targetPlayerRotation=0;
 function setStick(x,y){
  const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  let dx=x-cx,dy=y-cy;const max=38,len=Math.hypot(dx,dy);
@@ -2430,6 +3950,18 @@ stickArea.addEventListener('pointercancel',resetStick);
  const cameraTouchArea=document.getElementById('cameraTouchArea');
 
 cameraTouchArea.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'){
+  if(e.button===0){
+   mouseMovedCamera=false;
+   mouseDownX=e.clientX;
+   mouseDownY=e.clientY;
+  }
+
+  if(e.button===2){
+   isBlocking=true;
+  }
+ }
+
  if(cameraTouchId!==null)return;
 
  cameraTouchId=e.pointerId;
@@ -2440,6 +3972,15 @@ cameraTouchArea.addEventListener('pointerdown',e=>{
 });
 
 cameraTouchArea.addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'){
+  if((e.buttons&1) && Math.abs(e.movementX)+Math.abs(e.movementY)>3){
+ mouseMovedCamera=true;
+}
+ targetPlayerRotation-=e.movementX*.006;
+  cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+e.movementY*.004));
+  return;
+}
+
  if(e.pointerId!==cameraTouchId)return;
 
  const dx=e.clientX-cameraTouchX;
@@ -2448,12 +3989,8 @@ cameraTouchArea.addEventListener('pointermove',e=>{
  cameraTouchX=e.clientX;
  cameraTouchY=e.clientY;
 
-cameraAngle=THREE.MathUtils.clamp(
- cameraAngle-dx*.006,
- -0.55,
- 0.55
-);
-cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
+ cameraAngle-=dx*.006;
+ cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
 });
 
 function stopCameraTouch(e){
@@ -2463,6 +4000,19 @@ function stopCameraTouch(e){
 }
 
 cameraTouchArea.addEventListener('pointerup',stopCameraTouch);
+cameraTouchArea.addEventListener('pointerup',e=>{
+ if(e.pointerType!=='mouse')return;
+
+ if(e.button===0 && !mouseMovedCamera){
+  attack();
+ }
+
+ if(e.button===2){
+  isBlocking=false;
+ }
+});
+
+cameraTouchArea.addEventListener('contextmenu',e=>e.preventDefault());
 cameraTouchArea.addEventListener('pointercancel',stopCameraTouch);
 
 // Музыка запускается только после нажатия пользователя; resume ожидается явно.
@@ -2511,6 +4061,10 @@ function endGame(){
  },3500);
 }
 function restart(){
+ if(onlineConnected && onlineRoom){
+  onlineRoom.send("respawn");
+ }
+
  health=maxHealth;score=0;gameOver=false;attackCooldown=0;attackTimer=0;comboStep=0;comboTimer=0;
  player.position.set(0,0,3);player.rotation.set(0,0,0);playAnimation(player,'Idle',.1);
  bots.forEach((b,i)=>{b.hp=20;b.alive=true;b.cooldown=.8;b.respawn=0;b.mesh.position.copy(b.spawn);b.mesh.visible=true;playAnimation(b.mesh,'Idle',.1);});
@@ -2524,6 +4078,15 @@ function animate(){
  requestAnimationFrame(animate);
 const rawDt=clock.getDelta();
 const dt=gamePaused?0:Math.min(rawDt,.04);
+if(!gamePaused){
+ const diff=Math.atan2(
+  Math.sin(targetPlayerRotation-player.rotation.y),
+  Math.cos(targetPlayerRotation-player.rotation.y)
+ );
+
+ player.rotation.y+=diff*(1-Math.exp(-3*dt));
+ cameraAngle=player.rotation.y;
+}
 for(let i=floatingDamageTexts.length-1;i>=0;i--){
  const item=floatingDamageTexts[i];
 
@@ -2548,13 +4111,111 @@ for(let i=floatingDamageTexts.length-1;i>=0;i--){
 }
 if(!gamePaused){
  for(const mixer of mixers)mixer.update(dt);
+ for (const mixer of bushMixers) mixer.update(dt);
+
+  // ===== ВЕТЕР В ЛЕСУ =====
+ const windTime = clock.elapsedTime;
+
+ // ===== ДВИЖЕНИЕ СВЕТЛЯЧКОВ =====
+for (const item of fireflyObjects) {
+  const t = windTime * item.speed + item.phase;
+
+  item.object.position.x =
+    item.baseX + Math.sin(t) * 0.8;
+
+  item.object.position.y =
+    item.baseY + Math.sin(t * 1.4) * 0.45;
+
+  item.object.position.z =
+    item.baseZ + Math.cos(t * 0.8) * 0.8;
+
+  item.object.material.opacity =
+    0.25 + (Math.sin(t * 2) + 1) * 0.35;
+
+  const pulse = 0.85 + Math.sin(t * 2.5) * 0.15;
+  item.object.scale.set(
+    item.size * pulse,
+    item.size * pulse,
+    1
+  );
+}
+ // ===== ПЛАМЯ КОСТРА =====
+for (const item of campfireFlames) {
+  const t = windTime * item.speed + item.phase;
+
+  item.object.position.y = 0.15 + (Math.sin(t) + 1) * 0.2;
+  item.object.position.x = item.baseX + Math.sin(t * 0.7) * 0.06;
+  item.object.position.z = item.baseZ + Math.cos(t * 0.8) * 0.06;
+
+  const flicker = 0.8 + Math.sin(t * 1.7) * 0.2;
+  item.object.scale.set(0.35 * flicker, 0.65 * flicker, 1);
+  item.object.material.opacity = 0.65 + Math.sin(t * 2) * 0.2;
+}
+
+// ===== ДЫМ КОСТРА =====
+for (const item of campfireSmoke) {
+  const t = (windTime * 0.18 + item.offset) % 1;
+
+  item.object.position.set(
+    Math.sin(windTime * 0.5 + item.phase) * 0.22,
+    0.45 + t * 1.7,
+    Math.cos(windTime * 0.4 + item.phase) * 0.18
+  );
+
+  item.object.material.opacity = Math.sin(t * Math.PI) * 0.42;
+
+  const smokeSize = 0.3 + t * 0.85;
+  item.object.scale.set(smokeSize, smokeSize * 1.2, 1);
+}
+
+ for (const item of forestWindObjects) {
+   item.object.rotation.z =
+     item.baseRotation +
+     Math.sin(windTime * item.speed + item.phase) * item.strength;
+ }
+
+// ===== КОЛЫХАНИЕ ТРАВЫ =====
+for (const item of forestGrassWindObjects) {
+  item.object.rotation.z =
+    Math.sin(windTime * item.speed + item.phase) * item.strength;
+
+  item.object.rotation.x =
+    Math.cos(windTime * item.speed * 0.8 + item.phase) * item.strength * 0.2;
+}
+
+// ===== ПОКАЧИВАНИЕ ПОДСОЛНУХОВ =====
+for (const item of sunflowerWindObjects) {
+  item.object.rotation.z =
+    Math.sin(windTime * item.speed + item.phase) * item.strength;
+
+  item.object.rotation.x =
+    Math.cos(windTime * item.speed * 0.8 + item.phase) * item.strength * 0.4;
+}
  healStation.rotation.y+=dt*.45;
  healRing.rotation.z+=dt*.8;
  crossV.position.y=1.15+Math.sin(performance.now()*.002)*.08;
  crossH.position.y=crossV.position.y+.07;
  healCooldown=Math.max(0,healCooldown-dt);
 }
+// ===== ПЛАВНОЕ ДВИЖЕНИЕ ОНЛАЙН-РЫЦАРЕЙ =====
+if (!gamePaused) {
+  for (const entry of remotePlayers.values()) {
+    if (!entry || !entry.mesh || !entry.targetPosition) continue;
 
+    const smooth = 1 - Math.exp(-12 * dt);
+
+    entry.mesh.position.lerp(entry.targetPosition, smooth);
+
+    if (entry.targetRotation !== undefined) {
+      const diff = Math.atan2(
+        Math.sin(entry.targetRotation - entry.mesh.rotation.y),
+        Math.cos(entry.targetRotation - entry.mesh.rotation.y)
+      );
+
+      entry.mesh.rotation.y += diff * smooth;
+    }
+  }
+}
  if(gameStarted && !gameOver && !gamePaused){
   attackCooldown=Math.max(0,attackCooldown-dt);
   comboTimer=Math.max(0,comboTimer-dt);
@@ -2638,19 +4299,37 @@ for(const b of bots){
 
 if(canMoveX)player.position.x=nextX;
 if(canMoveZ)player.position.z=nextZ;
-   player.position.x=THREE.MathUtils.clamp(player.position.x,-13.2,13.2);
-   player.position.z=THREE.MathUtils.clamp(player.position.z,-13.2,13.2);
-if(moving){
-const targetRotation=Math.atan2(inputX,inputY);
+   player.position.x=THREE.MathUtils.clamp(player.position.x,-60,60);
+   player.position.z=THREE.MathUtils.clamp(player.position.z,-60,60);
+{
+ const targetRotation=cameraAngle;
+
  const angleDiff=Math.atan2(
   Math.sin(targetRotation-player.rotation.y),
   Math.cos(targetRotation-player.rotation.y)
  );
 
- player.rotation.y+=angleDiff*Math.min(1,dt*5);
+ player.rotation.y+=angleDiff*Math.min(1,dt*2);
 }
   }
-  
+// ===== ОТПРАВКА ДВИЖЕНИЯ НА СЕРВЕР =====
+if (onlineConnected && onlineRoom) {
+  const now = performance.now();
+
+  if (now - lastOnlineSend >= 66) {
+  console.log("MOVE STATE:", moving, "PLAYER STATE:", playerState);
+
+    onlineRoom.send("move", {
+      x: player.position.x,
+      y: player.position.y,
+      z: player.position.z,
+      rotation: player.rotation.y,
+      moving: moving
+    });
+
+    lastOnlineSend = now;
+  }
+}  
 // ===== БЕГ И ЗАЩИТА ЩИТОМ =====
 if(attackTimer>0 && !isBlocking && playerState==='Attack'){
  playLayerAnimation(
@@ -2698,16 +4377,21 @@ if(playerState==='BlockRun' || playerState==='Block' || playerState==='Attack'){
   data.upperLayerKey=null;
   data.lowerLayerKey=null;
  }
+// Обычные анимации
+if (playerHitUntil && performance.now() < playerHitUntil) {
+  // Не перебиваем анимацию получения удара
+} else {
+  playerHitUntil = 0;
 
- // Обычные анимации
- if(moving && playerState!=='Run'){
-  playAnimation(player,'Run',.18);
-  playerState='Run';
+  if (moving && playerState !== 'Run') {
+    playAnimation(player, 'Run', .18);
+    playerState = 'Run';
 
- }else if(!moving && playerState!=='Idle'){
-  playAnimation(player,'Idle',.2);
-  playerState='Idle';
- }
+  } else if (!moving && playerState !== 'Idle') {
+    playAnimation(player, 'Idle', .2);
+    playerState = 'Idle';
+  }
+}
 }
 } 
   // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
@@ -2898,14 +4582,12 @@ if(health<=0){
 
 } // Закрываем цикл ботов
 // Стабильная камера за героем
-const cameraSmooth=cameraInitialized
- ? Math.min(1,dt*1.5)
- : 1;
+const cameraSmooth=1;
 
 cameraInitialized=true;
 
 // Камера вращается вокруг героя от движения пальца
-const cameraRotation=cameraAngle;
+const cameraRotation=player.rotation.y;
 
 const horizontalDistance=
  cameraDistance*Math.cos(cameraPitch);
