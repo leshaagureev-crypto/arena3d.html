@@ -1679,7 +1679,7 @@ grassLoader.load('./models/grass-low.glb', gltf => {
 });
 
 // Высокая полевая трава
-grassLoader.load('./models/grass-wild.glb', gltf => {
+grassLoader.load('./grass-wild.glb', gltf => {
   addTrailGrass(gltf, 0.95, 42);
   console.log('🌾 ПОЛЕВАЯ ТРАВА ДОБАВЛЕНА!');
 }, undefined, error => {
