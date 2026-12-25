@@ -3928,6 +3928,9 @@ let cameraTouchX=0;
 let cameraTouchY=0;
 let cameraAngle=0;
 let cameraPitch=.35;
+let targetCameraDistance= cameraDistance;
+let pinchStartDistance=0;
+let pinchStartCameraDistance=0;
 let targetPlayerRotation=0;
 function setStick(x,y){
  const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -4604,6 +4607,8 @@ cameraInitialized=true;
 
 // Камера вращается вокруг героя от движения пальца
 const cameraRotation=cameraAngle;
+
+cameraDistance += (targetCameraDistance-cameraDistance)*Math.min(1,dt*8);
 
 const horizontalDistance=
  cameraDistance*Math.cos(cameraPitch);
