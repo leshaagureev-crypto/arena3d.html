@@ -2503,7 +2503,7 @@ let campfireSmoke = [];
 let campfireFireGroup = null;
 const decorationLoader = new GLTFLoader();
 
-decorationLoader.load('./models/Koster.glb', gltf => {
+decorationLoader.load('./Koster.glb', gltf => {
   const campfire = gltf.scene;
   if (gltf.animations.length > 0) {
   const campfireMixer = new THREE.AnimationMixer(campfire);
