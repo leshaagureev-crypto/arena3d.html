@@ -4304,14 +4304,16 @@ if(canMoveZ)player.position.z=nextZ;
 player.position.x=THREE.MathUtils.clamp(player.position.x,-60,60);
 player.position.z=THREE.MathUtils.clamp(player.position.z,-60,60);
 
-const targetRotation=Math.atan2(inputX,inputY);
+if(moving){
+ const targetRotation=Math.atan2(inputX,inputY);
 
-const angleDiff=Math.atan2(
- Math.sin(targetRotation-player.rotation.y),
- Math.cos(targetRotation-player.rotation.y)
-);
+ const angleDiff=Math.atan2(
+  Math.sin(targetRotation-player.rotation.y),
+  Math.cos(targetRotation-player.rotation.y)
+ );
 
-player.rotation.y+=angleDiff*(1-Math.exp(-10*dt));
+ player.rotation.y+=angleDiff*(1-Math.exp(-10*dt));
+}
 
 }
 
