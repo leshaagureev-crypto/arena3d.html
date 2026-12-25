@@ -3989,7 +3989,8 @@ cameraTouchArea.addEventListener('pointermove',e=>{
  cameraTouchX=e.clientX;
  cameraTouchY=e.clientY;
 
- cameraAngle-=dx*.008;
+ cameraAngle-=dx*.03;
+console.log('ПОВОРОТ КАМЕРЫ:',cameraAngle);
  cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.006));
 });
 
