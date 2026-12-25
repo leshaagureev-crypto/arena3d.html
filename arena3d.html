@@ -1910,13 +1910,13 @@ function populateForestGrass() {
   console.log('🌳 ТРАВА ПОСАЖЕНА ВОКРУГ ВСЕХ ДЕРЕВЬЕВ!');
 }
 
-forestGrassLoader.load('./models/grass-low.glb', gltf => {
+forestGrassLoader.load('./grass-low.glb', gltf => {
   forestLowGrass = gltf.scene;
   populateForestGrass();
   console.log('🌱 ЛЕСНАЯ НИЗКАЯ ТРАВА ЗАГРУЖЕНА');
 });
 
-forestGrassLoader.load('./models/grass-wild.glb', gltf => {
+forestGrassLoader.load('./grass-wild.glb', gltf => {
   forestWildGrass = gltf.scene;
   populateForestGrass();
   console.log('🌾 ЛЕСНАЯ ПОЛЕВАЯ ТРАВА ЗАГРУЖЕНА');
