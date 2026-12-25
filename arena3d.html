@@ -329,8 +329,15 @@ button#restart{
   font-size:17px !important;
   font-weight:900 !important;
 }
-#cameraTouchArea{
- display:none;
+ #cameraTouchArea{
+ position:fixed;
+ left:0;
+ right:0;
+ top:0;
+ bottom:180px;
+ z-index:2;
+ touch-action:none;
+ pointer-events:auto;
 }
 </style>
 </head>
@@ -495,28 +502,19 @@ button#restart{
   ">🗑 УДАЛИТЬ ПРЕДМЕТ</button>
 
   <button id="closeInventory">ЗАКРЫТЬ</button>
-</div>
-
-<script>
-alert('ОБЫЧНЫЙ JAVASCRIPT РАБОТАЕТ');
-</script>
-
+</div> 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
-
 <script src="https://unpkg.com/@colyseus/sdk@0.18.10/dist/colyseus.js"></script>
-
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
-alert('JAVASCRIPT ЗАПУСТИЛСЯ');
+
 const MODEL_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/knight-model.glb';
 // ===== ARENA ONLINE: подключение к серверу =====
-const onlineClient = typeof Colyseus !== 'undefined'
-  ? new Colyseus.Client("http://localhost:2567")
-  : null;
+const onlineClient = new Colyseus.Client("http://localhost:2567");
 
 let onlineRoom = null;
 let onlineConnected = false;
@@ -852,7 +850,6 @@ closeSettingsButton.addEventListener('click',()=>{
  settingsPanel.style.display='none';
 });
 
-
 startGameButton.addEventListener('click',()=>{
  const nickname=nicknameInput.value.trim();
 
@@ -863,12 +860,9 @@ startGameButton.addEventListener('click',()=>{
  }
 
  localStorage.setItem('heroNickname',nickname);
-
- gameStarted=true;
- gamePaused=false;
+ connectToArenaOnline();
+gameStarted=true;
  mainMenu.style.display='none';
-
- console.log('ИГРА ЗАПУЩЕНА');
 });
 
 const damageLevelText=document.getElementById('damageLevel');
@@ -1926,7 +1920,12 @@ forestGrassLoader.load('./models/grass-wild.glb', gltf => {
   forestWildGrass = gltf.scene;
   populateForestGrass();
   console.log('🌾 ЛЕСНАЯ ПОЛЕВАЯ ТРАВА ЗАГРУЖЕНА');
-});const FOREST_TREE_FILES = [
+});
+
+
+
+
+const FOREST_TREE_FILES = [
   './Dub.glb',
   './Dub.glb',
   './Dub.glb',
@@ -1946,6 +1945,7 @@ forestGrassLoader.load('./models/grass-wild.glb', gltf => {
   './Iva.glb',
   './Peach_1187.glb'
 ];
+
 
 const forestTreeModels = [];
 let forestTreeFilesLoaded = 0;
@@ -3934,9 +3934,6 @@ let cameraTouchX=0;
 let cameraTouchY=0;
 let cameraAngle=0;
 let cameraPitch=.35;
-let targetCameraDistance= cameraDistance;
-let pinchStartDistance=0;
-let pinchStartCameraDistance=0;
 let targetPlayerRotation=0;
 function setStick(x,y){
  const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -3950,10 +3947,7 @@ stickArea.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.p
 stickArea.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e.clientX,e.clientY);});
 stickArea.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick();});
 stickArea.addEventListener('pointercancel',resetStick);
- 
-const cameraTouchArea=document.getElementById('cameraTouchArea');
-
-cameraTouchArea.style.touchAction='none';
+ const cameraTouchArea=document.getElementById('cameraTouchArea');
 
 cameraTouchArea.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'){
@@ -3979,16 +3973,13 @@ cameraTouchArea.addEventListener('pointerdown',e=>{
 
 cameraTouchArea.addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'){
-  if(!(e.buttons&1))return;
-
-  if(Math.abs(e.movementX)+Math.abs(e.movementY)>3){
-   mouseMovedCamera=true;
-  }
-
-  cameraAngle-=e.movementX*.006;
+  if((e.buttons&1) && Math.abs(e.movementX)+Math.abs(e.movementY)>3){
+ mouseMovedCamera=true;
+}
+ targetPlayerRotation-=e.movementX*.006;
   cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+e.movementY*.004));
   return;
- }
+}
 
  if(e.pointerId!==cameraTouchId)return;
 
@@ -3998,9 +3989,8 @@ cameraTouchArea.addEventListener('pointermove',e=>{
  cameraTouchX=e.clientX;
  cameraTouchY=e.clientY;
 
- cameraAngle-=dx*.03;
-console.log('ПОВОРОТ КАМЕРЫ:',cameraAngle);
- cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.006));
+ cameraAngle-=dx*.006;
+ cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
 });
 
 function stopCameraTouch(e){
@@ -4010,7 +4000,6 @@ function stopCameraTouch(e){
 }
 
 cameraTouchArea.addEventListener('pointerup',stopCameraTouch);
-
 cameraTouchArea.addEventListener('pointerup',e=>{
  if(e.pointerType!=='mouse')return;
 
@@ -4025,7 +4014,6 @@ cameraTouchArea.addEventListener('pointerup',e=>{
 
 cameraTouchArea.addEventListener('contextmenu',e=>e.preventDefault());
 cameraTouchArea.addEventListener('pointercancel',stopCameraTouch);
-
 
 // Музыка запускается только после нажатия пользователя; resume ожидается явно.
 let audioCtx=null,musicOn=false,musicTimer=null,musicStep=0;
@@ -4314,13 +4302,14 @@ if(canMoveZ)player.position.z=nextZ;
    player.position.x=THREE.MathUtils.clamp(player.position.x,-60,60);
    player.position.z=THREE.MathUtils.clamp(player.position.z,-60,60);
 {
- 
-  const targetRotation=cameraAngle;
-  const angleDiff=Math.atan2(
-    Math.sin(targetRotation-player.rotation.y),
-    Math.cos(targetRotation-player.rotation.y)
-  );
-  player.rotation.y+=angleDiff*Math.min(1,dt*2);
+ const targetRotation=cameraAngle;
+
+ const angleDiff=Math.atan2(
+  Math.sin(targetRotation-player.rotation.y),
+  Math.cos(targetRotation-player.rotation.y)
+ );
+
+ player.rotation.y+=angleDiff*Math.min(1,dt*2);
 }
   }
 // ===== ОТПРАВКА ДВИЖЕНИЯ НА СЕРВЕР =====
@@ -4598,9 +4587,7 @@ const cameraSmooth=1;
 cameraInitialized=true;
 
 // Камера вращается вокруг героя от движения пальца
-const cameraRotation=cameraAngle;
-
-cameraDistance += (targetCameraDistance-cameraDistance)*Math.min(1,dt*8);
+const cameraRotation=player.rotation.y;
 
 const horizontalDistance=
  cameraDistance*Math.cos(cameraPitch);
