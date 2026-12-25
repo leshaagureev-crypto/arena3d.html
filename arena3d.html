@@ -843,6 +843,7 @@ closeSettingsButton.addEventListener('click',()=>{
  settingsPanel.style.display='none';
 });
 
+
 startGameButton.addEventListener('click',()=>{
  const nickname=nicknameInput.value.trim();
 
@@ -853,15 +854,12 @@ startGameButton.addEventListener('click',()=>{
  }
 
  localStorage.setItem('heroNickname',nickname);
- gameStarted=true;
-mainMenu.style.display='none';
 
-try{
- connectToArenaOnline();
-}catch(error){
- console.error('Ошибка подключения:',error);
-}
+ gameStarted=true;
+ gamePaused=false;
  mainMenu.style.display='none';
+
+ console.log('ИГРА ЗАПУЩЕНА');
 });
 
 const damageLevelText=document.getElementById('damageLevel');
