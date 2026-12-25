@@ -1671,7 +1671,7 @@ function addTrailGrass(gltf, targetHeight, count) {
 
 
 // Низкая густая трава
-grassLoader.load('./models/grass-low.glb', gltf => {
+grassLoader.load('./grass-low.glb', gltf => {
   addTrailGrass(gltf, 0.65, 42);
   console.log('🌱 НИЗКАЯ ТРАВА ДОБАВЛЕНА!');
 }, undefined, error => {
