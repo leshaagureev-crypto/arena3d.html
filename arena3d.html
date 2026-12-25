@@ -507,7 +507,9 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
 
 const MODEL_URL='https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/knight-model.glb';
 // ===== ARENA ONLINE: подключение к серверу =====
-const onlineClient = new Colyseus.Client("http://localhost:2567");
+const onlineClient = typeof Colyseus !== 'undefined'
+  ? new Colyseus.Client("http://localhost:2567")
+  : null;
 
 let onlineRoom = null;
 let onlineConnected = false;
