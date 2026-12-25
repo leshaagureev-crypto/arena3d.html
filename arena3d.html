@@ -3941,7 +3941,10 @@ stickArea.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.p
 stickArea.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e.clientX,e.clientY);});
 stickArea.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick();});
 stickArea.addEventListener('pointercancel',resetStick);
- const cameraTouchArea=document.getElementById('cameraTouchArea');
+ 
+const cameraTouchArea=document.getElementById('cameraTouchArea');
+
+cameraTouchArea.style.touchAction='none';
 
 cameraTouchArea.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'){
@@ -3967,13 +3970,16 @@ cameraTouchArea.addEventListener('pointerdown',e=>{
 
 cameraTouchArea.addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'){
-  if((e.buttons&1) && Math.abs(e.movementX)+Math.abs(e.movementY)>3){
- mouseMovedCamera=true;
-}
- targetPlayerRotation-=e.movementX*.006;
+  if(!(e.buttons&1))return;
+
+  if(Math.abs(e.movementX)+Math.abs(e.movementY)>3){
+   mouseMovedCamera=true;
+  }
+
+  cameraAngle-=e.movementX*.006;
   cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+e.movementY*.004));
   return;
-}
+ }
 
  if(e.pointerId!==cameraTouchId)return;
 
@@ -3983,8 +3989,8 @@ cameraTouchArea.addEventListener('pointermove',e=>{
  cameraTouchX=e.clientX;
  cameraTouchY=e.clientY;
 
- cameraAngle-=dx*.006;
- cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.004));
+ cameraAngle-=dx*.008;
+ cameraPitch=Math.max(.12,Math.min(1.0,cameraPitch+dy*.006));
 });
 
 function stopCameraTouch(e){
@@ -3994,6 +4000,22 @@ function stopCameraTouch(e){
 }
 
 cameraTouchArea.addEventListener('pointerup',stopCameraTouch);
+
+cameraTouchArea.addEventListener('pointerup',e=>{
+ if(e.pointerType!=='mouse')return;
+
+ if(e.button===0 && !mouseMovedCamera){
+  attack();
+ }
+
+ if(e.button===2){
+  isBlocking=false;
+ }
+});
+
+cameraTouchArea.addEventListener('contextmenu',e=>e.preventDefault());
+cameraTouchArea.addEventListener('pointercancel',stopCameraTouch);
+
 cameraTouchArea.addEventListener('pointerup',e=>{
  if(e.pointerType!=='mouse')return;
 
