@@ -4314,7 +4314,7 @@ if(canMoveZ)player.position.z=nextZ;
   Math.cos(targetRotation-player.rotation.y)
  );
 
- player.rotation.y+=angleDiff*Math.min(1,dt*5);
+ player.rotation.y+=angleDiff*(1-Math.exp(-4*dt));
 }
   }
 // ===== ОТПРАВКА ДВИЖЕНИЯ НА СЕРВЕР =====
