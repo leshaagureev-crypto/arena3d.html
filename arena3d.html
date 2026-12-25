@@ -4019,20 +4019,6 @@ cameraTouchArea.addEventListener('pointerup',e=>{
 cameraTouchArea.addEventListener('contextmenu',e=>e.preventDefault());
 cameraTouchArea.addEventListener('pointercancel',stopCameraTouch);
 
-cameraTouchArea.addEventListener('pointerup',e=>{
- if(e.pointerType!=='mouse')return;
-
- if(e.button===0 && !mouseMovedCamera){
-  attack();
- }
-
- if(e.button===2){
-  isBlocking=false;
- }
-});
-
-cameraTouchArea.addEventListener('contextmenu',e=>e.preventDefault());
-cameraTouchArea.addEventListener('pointercancel',stopCameraTouch);
 
 // Музыка запускается только после нажатия пользователя; resume ожидается явно.
 let audioCtx=null,musicOn=false,musicTimer=null,musicStep=0;
