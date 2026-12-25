@@ -860,8 +860,14 @@ startGameButton.addEventListener('click',()=>{
  }
 
  localStorage.setItem('heroNickname',nickname);
+ gameStarted=true;
+mainMenu.style.display='none';
+
+try{
  connectToArenaOnline();
-gameStarted=true;
+}catch(error){
+ console.error('Ошибка подключения:',error);
+}
  mainMenu.style.display='none';
 });
 
