@@ -1191,7 +1191,7 @@ const bushMixers = [];
 
 // ===== СЛУЧАЙНЫЕ ПОДСОЛНУХИ =====
 const sunflowerLoader = new GLTFLoader();
-sunflowerLoader.load('./models/Podsoln.glb', gltf => {
+sunflowerLoader.load('./Podsoln.glb', gltf => {
   const template = gltf.scene;
 
   const box = new THREE.Box3().setFromObject(template);
