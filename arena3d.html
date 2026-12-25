@@ -4579,7 +4579,7 @@ if(health<=0){
 
 } // Закрываем цикл ботов
 // Стабильная камера за героем
-const cameraSmooth=1;
+const cameraSmooth=1-Math.exp(-8*dt);
 
 cameraInitialized=true;
 
