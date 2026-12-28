@@ -891,6 +891,12 @@ touch-action: manipulation;
         onlineConnected = true;
         isAdmin = false;
 
+        // ===== ОТПРАВКА КАМНЕЙ ДЛЯ СОБАКИ =====
+onlineRoom.send(
+  "dogObstacles",
+  obstacles.filter(o => o.radius === 0.20)
+);
+
         // ===== УВЕДОМЛЕНИЯ ДЛЯ ВСЕХ ИГРОКОВ =====
         onlineRoom.onMessage("adminKicked", (data) => {
           say(data?.message || "⛔ Вы были отключены от сервера администратором.", 10000);
@@ -959,17 +965,20 @@ touch-action: manipulation;
               state.dog.y,
               state.dog.z
             );
+ 
 
             dogNetworkTargetRotation = state.dog.rotation;
             dogNetworkMoving = state.dog.moving;
-           if (dogStateInitialized && !dogTamed && state.dog.tamed) {
-  say("🐕 ВЫ ПРИРУЧИЛИ СОБАКУ!", 4000);
-}
+            if (dogStateInitialized && !dogTamed && state.dog.tamed) {
+              say("🐕 ВЫ ПРИРУЧИЛИ СОБАКУ!", 4000);
+            }
 
-dogTamed = state.dog.tamed;
-dogOwnerSessionId = state.dog.ownerSessionId;
-dogNetworkReady = true;
-dogStateInitialized = true;
+            dogTamed = state.dog.tamed;
+            dogOwnerSessionId = state.dog.ownerSessionId;
+            dogWanderOwnerSessionId = state.dog.wanderOwnerSessionId;
+
+            dogNetworkReady = true;
+            dogStateInitialized = true;
           }
 
           updateTeleportPlayerList();
@@ -1127,6 +1136,10 @@ dogStateInitialized = true;
         };
 
         onlineRoom.onStateChange(syncOnlinePlayers);
+        onlineRoom.onMessage("dogTamedChanged", (data) => {
+  dogTamed = data.tamed;
+  dogOwnerSessionId = data.ownerSessionId;
+});
 
         onlineRoom.onMessage("playerHit", ({ sessionId }) => {
 
@@ -1708,7 +1721,7 @@ dogStateInitialized = true;
     // ===== ИЗВИЛИСТАЯ ЛЕСНАЯ ТРОПА =====
     const forestTrailTexture = new THREE.TextureLoader().load(
       './textures/Dorojka_les.jpg',
-      () => {},
+      () => { },
       undefined,
       error => console.error('Ошибка текстуры тропинки:', error)
     );
@@ -2120,12 +2133,7 @@ dogStateInitialized = true;
     }
 
 
-    // Низкая густая трава
-    grassLoader.load('./models/grass-low.glb', gltf => {
-      addTrailGrass(gltf, 0.65, 42);
-    }, undefined, error => {
-      console.error('Ошибка низкой травы:', error);
-    });
+
 
     // Высокая полевая трава
     grassLoader.load('./models/grass-wild.glb', gltf => {
@@ -2363,7 +2371,7 @@ dogStateInitialized = true;
           }
         });
 
-                const windPivot = new THREE.Group();
+        const windPivot = new THREE.Group();
         windPivot.position.copy(sunflower.position);
 
         sunflower.position.set(0, 0, 0);
@@ -2481,19 +2489,6 @@ dogStateInitialized = true;
 
       forestGrassPlanted = true;
     }
-
-    forestGrassLoader.load('./models/grass-low.glb', gltf => {
-      forestLowGrass = gltf.scene;
-      populateForestGrass();
-    });
-
-    forestGrassLoader.load('./models/grass-wild.glb', gltf => {
-      forestWildGrass = gltf.scene;
-      populateForestGrass();
-    });
-
-
-
 
     const FOREST_TREE_FILES = [
       './models/Dub.glb',
@@ -2881,6 +2876,14 @@ dogStateInitialized = true;
           radius: 0.20
         });
       }
+
+      if (onlineRoom) {
+        onlineRoom.send(
+          "dogObstacles",
+          obstacles.filter(o => o.radius === 0.20)
+        );
+      }
+
     }, undefined, error => {
       console.error('ОШИБКА ЗАГРУЗКИ КАМНЕЙ:', error);
     });
@@ -3586,7 +3589,7 @@ dogStateInitialized = true;
           player.userData.layerActions[key] = playerMixer.clipAction(clip);
         }
       }
-      
+
       playAnimation(player, 'Idle', .01);
 
       // Мягкое расталкивание ботов друг от друга
@@ -3650,7 +3653,8 @@ dogStateInitialized = true;
       gltf.animations.forEach(clip => {
         dogAnimations[clip.name] = dogMixer.clipAction(clip);
       });
-      dogMixer.timeScale = 2;
+      console.log('Анимации собаки:', gltf.animations.map(clip => clip.name));
+      dogMixer.timeScale = 1.3;
       dogAnimations.Idle?.play();
 
       mixers.push(dogMixer);
@@ -4470,40 +4474,42 @@ dogStateInitialized = true;
       animateDust();
     }
 
-   function tryMove(entity, nextX, nextZ, radius, others) {
-  // Проверяем препятствия в конечной точке
-  for (const obstacle of obstacles) {
-    const distance = Math.hypot(
-      nextX - obstacle.x,
-      nextZ - obstacle.z
-    );
+    function tryMove(entity, nextX, nextZ, radius, others) {
+      // Проверяем препятствия в конечной точке
+      for (const obstacle of obstacles) {
+        const distance = Math.hypot(
+          nextX - obstacle.x,
+          nextZ - obstacle.z
+        );
 
-    if (distance < radius + obstacle.radius) {
-      return false;
-    }
-  }
-
-  // Проверяем столкновения с другими сущностями
-  if (others) {
-    for (const other of others) {
-      if (other === entity) continue;
-
-      const distance = Math.hypot(
-        nextX - other.position.x,
-        nextZ - other.position.z
-      );
-
-      if (distance < radius * 2) {
-        return false;
+        if (distance < radius + obstacle.radius) {
+          return false;
+        }
       }
+
+      // Проверяем столкновения с другими сущностями
+      if (others) {
+        for (const other of others) {
+          if (other === entity) continue;
+
+          const distance = Math.hypot(
+            nextX - other.position.x,
+            nextZ - other.position.z
+          );
+
+          const minDistance = radius + 0.65;
+
+          if (distance < minDistance) {
+            return false;
+          }
+        }
+      }
+
+      entity.position.x = nextX;
+      entity.position.z = nextZ;
+
+      return true;
     }
-  }
-
-  entity.position.x = nextX;
-  entity.position.z = nextZ;
-
-  return true;
-}
 
     let comboStep = 0;
     let comboTimer = 0;
@@ -5018,14 +5024,19 @@ dogStateInitialized = true;
     let dogTamed = false;
     let dogStateInitialized = false;
     let dogOwnerSessionId = "";
+    let dogWanderOwnerSessionId = "";
     let dogNetworkReady = false;
     let dogNetworkTarget = new THREE.Vector3(5, 0, 5);
     let dogNetworkTargetRotation = 0;
     let dogNetworkMoving = false;
     let lastDogOnlineSend = 0;
     let dogIdleTimer = 0;
+    let dogIdleWaiting = false;
+    let dogIdleTargetReady = false;
+    let dogIdleStep = 0;
     let dogIdleTarget = new THREE.Vector3();
     let dogIsCatchingUp = false;
+    let dogCurrentSpeed = 2.0;
     let dogWanderTimer = 0;
     let dogTarget = new THREE.Vector3(5, 0, 5);
     const clock = new THREE.Clock();
@@ -5063,11 +5074,20 @@ dogStateInitialized = true;
       let dogMoving = false;
       const rawDt = clock.getDelta();
       const dt = gamePaused ? 0 : Math.min(rawDt, .04);
-      if (!gamePaused) {
-  attackTimer = Math.max(0, attackTimer - dt);
-  attackCooldown = Math.max(0, attackCooldown - dt);
-  comboTimer = Math.max(0, comboTimer - dt);
+      if (dogActionButton && dog && player) {
+  const distance = Math.hypot(
+    player.position.x - dog.position.x,
+    player.position.z - dog.position.z
+  );
+
+ dogActionButton.style.display =
+  !dogTamed && distance < 2.5 ? 'block' : 'none';
 }
+      if (!gamePaused) {
+        attackTimer = Math.max(0, attackTimer - dt);
+        attackCooldown = Math.max(0, attackCooldown - dt);
+        comboTimer = Math.max(0, comboTimer - dt);
+      }
       let moving = false;
       if (!gamePaused) {
         const diff = Math.atan2(
@@ -5332,609 +5352,378 @@ dogStateInitialized = true;
         toggleDogTamed();
       }
 
-      // ===== СЕТЕВОЕ ПОЛОЖЕНИЕ СОБАКИ =====
-      if (
-        dog &&
-        dogNetworkReady &&
-        (!onlineRoom || dogOwnerSessionId !== onlineRoom.sessionId)
-      ) {
-        dog.position.lerp(dogNetworkTarget, 0.12);
+     // ===== ПРОГУЛКА СОБАКИ УПРАВЛЯЕТСЯ СЕРВЕРОМ =====
 
-        dog.rotation.y = THREE.MathUtils.lerp(
-          dog.rotation.y,
-          dogNetworkTargetRotation,
-          0.12
-        );
+// ===== СЕТЕВОЕ ПОЛОЖЕНИЕ СОБАКИ =====
+if (dog && dogNetworkReady && onlineRoom) {
+  dog.position.lerp(dogNetworkTarget, 0.12);
 
-        const animations = dog.userData.animations;
-        const nextAnimation = dogNetworkMoving ? 'Walk' : 'Idle';
-
-        if (
-          animations &&
-          dog.userData.currentAnimation !== nextAnimation
-        ) {
-          Object.values(animations).forEach(action => action.fadeOut(0.2));
-          animations[nextAnimation]?.reset().fadeIn(0.2).play();
-          dog.userData.currentAnimation = nextAnimation;
-        }
-      }
-
-      // Показываем кнопку рядом с собакой
-      if (dogActionButton && dog && player) {
-        const distanceToDog = Math.hypot(
-          player.position.x - dog.position.x,
-          player.position.z - dog.position.z
-        );
-
-        dogActionButton.style.display =
-          distanceToDog < 2.5 ? 'block' : 'none';
-
-       const isDogOwner =
-       onlineRoom &&
-       dogOwnerSessionId === onlineRoom.sessionId;
-
-dogActionButton.textContent =
-       dogTamed && isDogOwner
-    ? '🐕 ОТПУСТИТЬ ГУЛЯТЬ'
-    : dogTamed
-      ? '🐕 СОБАКА УЖЕ ПРИРУЧЕНА'
-      : '🐾 ПОГЛАДИТЬ СОБАКУ';
-      }
-
-      let dx, dz, distance;
-
-       if (
-       dog &&
-       dogTamed &&
-        (!dogNetworkReady ||
-          (onlineRoom && dogOwnerSessionId === onlineRoom.sessionId))
-      ) {
-
-       // Цель для движения рядом с героем
-const sideOffset = 1.5;
-
-const targetX = player.position.x + Math.cos(cameraAngle) * sideOffset;
-const targetZ = player.position.z - Math.sin(cameraAngle) * sideOffset;
-
-const followDistance = 1.0;
-
-if (!moving) {
-  // Герой стоит — собака гуляет самостоятельно
-  const idleDistance = Math.hypot(
-    dogIdleTarget.x - dog.position.x,
-    dogIdleTarget.z - dog.position.z
-  );
-
-  if (dogIdleTimer <= 0 || idleDistance < 0.6) {
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 2.5 + Math.random() * 3.5;
-
-    dogIdleTarget.set(
-      player.position.x + Math.cos(angle) * radius,
-      0,
-      player.position.z + Math.sin(angle) * radius
-    );
-
-    dogIdleTimer = 4 + Math.random() * 3;
-  }
-
-  dx = dogIdleTarget.x - dog.position.x;
-  dz = dogIdleTarget.z - dog.position.z;
-  distance = Math.hypot(dx, dz);
-
-  if (distance < 0.6) {
-    dogIdleTimer -= dt;
-  }
-
-  dogIsCatchingUp = false;
-
-} else {
-
-  // Герой движется — собака возвращается к нему
-  dogIdleTimer = 0;
-
-  dx = targetX - dog.position.x;
-  dz = targetZ - dog.position.z;
-  distance = Math.hypot(dx, dz);
-
-  dogIsCatchingUp = distance > 3.5;
-}
-
-const dogSpeed = dogIsCatchingUp ? 6.5 : 2.0;
-
-        if (distance > followDistance && dogSpeed > 0) {
-          const catchSpeed = dogIsCatchingUp ? 6.5 : 2.0;
-          const step = Math.min(distance - followDistance, catchSpeed * dt);
-          const dirX = dx / distance;
-const dirZ = dz / distance;
-
-const moved = tryMove(
-  dog,
-  dog.position.x + dirX * step,
-  dog.position.z + dirZ * step,
-  0.45,
-  [player]
+  dogMoving = dogNetworkMoving;
+  const rotationDiff = Math.atan2(
+  Math.sin(dogNetworkTargetRotation - dog.rotation.y),
+  Math.cos(dogNetworkTargetRotation - dog.rotation.y)
 );
 
-if (!moved) {
-  const tangentX = -dirZ;
-  const tangentZ = dirX;
-
-  const sideStep = Math.max(step, 1.2 * dt);
-
-  const tryRight = tryMove(
-    dog,
-    dog.position.x + tangentX * sideStep,
-    dog.position.z + tangentZ * sideStep,
-    0.45,
-    [player]
-  );
-
-  if (!tryRight) {
-    tryMove(
-      dog,
-      dog.position.x - tangentX * sideStep,
-      dog.position.z - tangentZ * sideStep,
-      0.45,
-      [player]
-    );
-  }
+dog.rotation.y += rotationDiff * 0.04;
 }
-          dog.rotation.y = Math.atan2(dx, dz);
-          dogMoving = true;
-        } else if (!dogNetworkReady) {
-          // Пока не приручена — гуляет сама
-          dogWanderTimer -= dt;
 
-          if (dogWanderTimer <= 0) {
-            dogWanderTimer = 2 + Math.random() * 3;
+if (dog) {
+  const animations = dog.userData?.animations;
 
-            const angle = Math.random() * Math.PI * 2;
-            const radius = 2 + Math.random() * 4;
+  const nextAnimation = !dogMoving
+    ? 'Idle'
+    : dogIsCatchingUp
+      ? 'Run'
+      : 'Walk';
 
-            dogTarget.set(
-              dog.position.x + Math.cos(angle) * radius,
-              0,
-              dog.position.z + Math.sin(angle) * radius
-            );
-          }
+  if (
+    animations &&
+    dog.userData.currentAnimation !== nextAnimation
+  ) {
+    Object.values(animations).forEach(action => action.fadeOut(0.3));
 
-          dx = dogTarget.x - dog.position.x;
-          dz = dogTarget.z - dog.position.z;
-          distance = Math.hypot(dx, dz);
+    const action = animations[nextAnimation];
 
-          if (distance > 0.25) {
-            const step = Math.min(distance, 1.2 * dt);
-           const dirX = dx / distance;
-const dirZ = dz / distance;
-
-const moved = tryMove(
-  dog,
-  dog.position.x + dirX * step,
-  dog.position.z + dirZ * step,
-  0.45,
-  [player]
-);
-
-// Если собака упёрлась в камень — обходим по касательной
-if (!moved) {
-  let bestObstacle = null;
-  let bestD = Infinity;
-
-  for (const o of obstacles) {
-    const ox = o.x - dog.position.x;
-    const oz = o.z - dog.position.z;
-
-    const ahead = ox * dirX + oz * dirZ;
-    const side = Math.abs(ox * dirZ - oz * dirX);
-    const minDistance = 0.45 + o.radius + 0.15;
-
-    if (
-      ahead > 0 &&
-      side < minDistance + 0.5 &&
-      ahead < 2.5 &&
-      ahead < bestD
-    ) {
-      bestD = ahead;
-      bestObstacle = o;
+    if (action) {
+      action.reset();
+      action.setEffectiveTimeScale(
+        nextAnimation === 'Run' ? 1.15 :
+        nextAnimation === 'Walk' ? 1.3 : 1
+      );
+      action.fadeIn(0.3).play();
     }
+
+    dog.userData.currentAnimation = nextAnimation;
   }
+}
 
-  if (bestObstacle) {
-    const ox = dog.position.x - bestObstacle.x;
-    const oz = dog.position.z - bestObstacle.z;
+    // ===== ОТПРАВКА ДВИЖЕНИЯ НА СЕРВЕР =====
+    if (onlineConnected && onlineRoom) {
+      const now = performance.now();
 
-    const tangentX = -dirZ;
-    const tangentZ = dirX;
+      if (now - lastOnlineSend >= 66) {
 
-    const side1 = tryMove(
-      dog,
-      dog.position.x + tangentX * step,
-      dog.position.z + tangentZ * step,
-      0.45,
-      [player]
-    );
+        onlineRoom.send("move", {
+          x: player.position.x,
+          y: player.position.y,
+          z: player.position.z,
+          rotation: player.rotation.y,
+          moving: moving
+        });
 
-    if (!side1) {
-      tryMove(
-        dog,
-        dog.position.x - tangentX * step * 2,
-        dog.position.z - tangentZ * step * 2,
-        0.45,
-        [player]
+        lastOnlineSend = now;
+      }
+    }
+    // ===== БЕГ И ЗАЩИТА ЩИТОМ =====
+    if (attackTimer > 0 && !isBlocking && playerState === 'Attack') {
+      playLayerAnimation(
+        player,
+        moving ? 'runLower' : 'idleLower',
+        'lower',
+        true,
+        .12
       );
     }
-  }
-}
-            dog.rotation.y = Math.atan2(dx, dz);
-            dogMoving = true;
-          }
+    if (isBlocking && attackTimer <= 0) {
+
+      if (playerState !== 'BlockRun' && playerState !== 'Block') {
+        startLayerMode(player);
+      }
+
+      // Верх тела держит щит
+      playLayerAnimation(player, 'block', 'upper', false, .15);
+
+      // Ноги бегут или стоят
+      if (moving) {
+        playLayerAnimation(player, 'runLower', 'lower', true, .15);
+        playerState = 'BlockRun';
+      } else {
+        playLayerAnimation(player, 'idleLower', 'lower', true, .15);
+        playerState = 'Block';
+      }
+
+    } else if (attackTimer <= 0) {
+
+      // Выходим из режима защиты
+      if (playerState === 'BlockRun' || playerState === 'Block' || playerState === 'Attack') {
+
+        const data = player.userData;
+        const actions = data.layerActions;
+
+        if (data.upperLayerKey && actions[data.upperLayerKey]) {
+          actions[data.upperLayerKey].fadeOut(.15);
         }
 
-        const animations = dog.userData.animations;
-        const nextAnimation = dogMoving ? 'Walk' : 'Idle';
-
-        if (
-          (!dogNetworkReady ||
-            (onlineRoom && dogOwnerSessionId === onlineRoom.sessionId)) &&
-          animations &&
-          dog.userData.currentAnimation !== nextAnimation
-        ) {
-          Object.values(animations).forEach(action => action.fadeOut(0.25));
-          animations[nextAnimation]?.reset().fadeIn(0.25).play();
-          dog.userData.currentAnimation = nextAnimation;
-           }
+        if (data.lowerLayerKey && actions[data.lowerLayerKey]) {
+          actions[data.lowerLayerKey].fadeOut(.15);
         }
 
+        data.upperLayerKey = null;
+        data.lowerLayerKey = null;
+      }
 
-        // ===== ОТПРАВКА ПОЗИЦИИ СОБАКИ =====
-        if (
-          onlineConnected &&
-          onlineRoom &&
-          dog &&
-          dogTamed &&
-          dogOwnerSessionId === onlineRoom.sessionId
-        ) {
-          const now = performance.now();
+      // Обычные анимации
+      if (playerHitUntil && performance.now() < playerHitUntil) {
 
-          if (now - lastDogOnlineSend >= 66) {
-            onlineRoom.send("dogMove", {
-              x: dog.position.x,
-              y: dog.position.y,
-              z: dog.position.z,
-              rotation: dog.rotation.y,
-              moving: dogMoving
-            });
+        // Не перебиваем анимацию получения удара
+      } else {
+        playerHitUntil = 0;
 
-            lastDogOnlineSend = now;
-          }
+        if (moving && playerState !== 'Run') {
+          playAnimation(player, 'Run', .18);
+          playerState = 'Run';
+
+        } else if (!moving && playerState !== 'Idle') {
+          playAnimation(player, 'Idle', .2);
+          playerState = 'Idle';
+        }
+      }
+    }
+
+    // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
+    if (healCooldown <= 0 && health < 100 && Math.hypot(player.position.x + 6, player.position.z) < 1.45) {
+      health = Math.min(100, health + 40); healCooldown = 12; hud(); say('ЗДОРОВЬЕ ВОССТАНОВЛЕНО! +40 ❤️', 1500);
+    }
+    if (healCooldown > 0 && health < 100 && Math.hypot(player.position.x + 6, player.position.z) < 1.45) {
+      // Не даём площадке лечить повторно до окончания перезарядки.
+    }
+
+    for (const b of bots) {
+      if (!b.alive) {
+        b.respawn -= dt;
+        if (b.respawn <= 0) {
+          b.alive = true;
+          b.hp = 20;
+          b.cooldown = 1.0;
+          b.knockedDown = false;
+          b.knockdownTimer = 0;
+          b.standingUp = false;
+          b.stunTimer = 0;
+          b.mesh.position.copy(b.spawn);
+          b.mesh.visible = true;
+          playAnimation(b.mesh, 'Idle', .1); say('ПРОТИВНИК ВЕРНУЛСЯ В БОЙ!', 900);
+        }
+        continue;
+      }
+
+      // Падение, лежание и подъём бота
+      if (b.knockedDown) {
+
+        // Пока бот падает, ждём окончания анимации Lie_Down
+        if (b.knockdownTimer === -1) {
+          continue;
         }
 
-        // ===== ОТПРАВКА ДВИЖЕНИЯ НА СЕРВЕР =====
-        if (onlineConnected && onlineRoom) {
-          const now = performance.now();
-
-          if (now - lastOnlineSend >= 66) {
-
-            onlineRoom.send("move", {
-              x: player.position.x,
-              y: player.position.y,
-              z: player.position.z,
-              rotation: player.rotation.y,
-              moving: moving
-            });
-
-            lastOnlineSend = now;
-          }
+        if (b.knockdownTimer > 0) {
+          b.knockdownTimer -= dt;
         }
-        // ===== БЕГ И ЗАЩИТА ЩИТОМ =====
-        if (attackTimer > 0 && !isBlocking && playerState === 'Attack') {
-          playLayerAnimation(
-            player,
-            moving ? 'runLower' : 'idleLower',
-            'lower',
-            true,
-            .12
-          );
-        }
-        if (isBlocking && attackTimer <= 0) {
 
-          if (playerState !== 'BlockRun' && playerState !== 'Block') {
-            startLayerMode(player);
-          }
+        // Время лежания закончилось — начинаем вставать
+        if (b.knockdownTimer <= 0 && !b.standingUp) {
+          b.standingUp = true;
 
-          // Верх тела держит щит
-          playLayerAnimation(player, 'block', 'upper', false, .15);
+          playBotAction(b.mesh, b.knockdownUp, false, .12);
 
-          // Ноги бегут или стоят
-          if (moving) {
-            playLayerAnimation(player, 'runLower', 'lower', true, .15);
-            playerState = 'BlockRun';
+          const standAction = b.mesh.userData.actions[b.knockdownUp];
+
+          if (standAction) {
+            standAction.timeScale = 2;
+            b.knockdownTimer = standAction.getClip().duration / 2;
           } else {
-            playLayerAnimation(player, 'idleLower', 'lower', true, .15);
-            playerState = 'Block';
-          }
-
-        } else if (attackTimer <= 0) {
-
-          // Выходим из режима защиты
-          if (playerState === 'BlockRun' || playerState === 'Block' || playerState === 'Attack') {
-
-            const data = player.userData;
-            const actions = data.layerActions;
-
-            if (data.upperLayerKey && actions[data.upperLayerKey]) {
-              actions[data.upperLayerKey].fadeOut(.15);
-            }
-
-            if (data.lowerLayerKey && actions[data.lowerLayerKey]) {
-              actions[data.lowerLayerKey].fadeOut(.15);
-            }
-
-            data.upperLayerKey = null;
-            data.lowerLayerKey = null;
-          }
-          // Обычные анимации
-          if (playerHitUntil && performance.now() < playerHitUntil) {
-            // Не перебиваем анимацию получения удара
-          } else {
-            playerHitUntil = 0;
-
-            if (moving && playerState !== 'Run') {
-              playAnimation(player, 'Run', .18);
-              playerState = 'Run';
-
-            } else if (!moving && playerState !== 'Idle') {
-              playAnimation(player, 'Idle', .2);
-              playerState = 'Idle';
-            }
+            b.knockdownTimer = 0;
           }
         }
 
-        // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
-        if (healCooldown <= 0 && health < 100 && Math.hypot(player.position.x + 6, player.position.z) < 1.45) {
-          health = Math.min(100, health + 40); healCooldown = 12; hud(); say('ЗДОРОВЬЕ ВОССТАНОВЛЕНО! +40 ❤️', 1500);
+        // Анимация подъёма закончилась
+        else if (b.knockdownTimer <= 0 && b.standingUp) {
+          b.knockedDown = false;
+          b.standingUp = false;
+          playAnimation(b.mesh, 'Idle', .15);
         }
-        if (healCooldown > 0 && health < 100 && Math.hypot(player.position.x + 6, player.position.z) < 1.45) {
-          // Не даём площадке лечить повторно до окончания перезарядки.
+
+        continue;
+      }
+
+      b.cooldown -= dt;
+
+      // Проверка оглушения
+      if (b.stunTimer > 0) {
+        b.stunTimer -= dt;
+
+        if (b.stunTimer <= 0) {
+          playAnimation(b.mesh, 'Idle', .15);
         }
 
-        for (const b of bots) {
-          if (!b.alive) {
-            b.respawn -= dt;
-            if (b.respawn <= 0) {
-              b.alive = true;
-              b.hp = 20;
-              b.cooldown = 1.0;
-              b.knockedDown = false;
-              b.knockdownTimer = 0;
-              b.standingUp = false;
-              b.stunTimer = 0;
-              b.mesh.position.copy(b.spawn);
-              b.mesh.visible = true;
-              playAnimation(b.mesh, 'Idle', .1); say('ПРОТИВНИК ВЕРНУЛСЯ В БОЙ!', 900);
-            }
-            continue;
+        continue;
+      }
+
+      const dx = player.position.x - b.mesh.position.x;
+      const dz = player.position.z - b.mesh.position.z;
+      const d = Math.hypot(dx, dz);
+
+      if (d > 1.7) {
+
+        const botSpeed = 1.25;
+        const dirX = dx / d;
+        const dirZ = dz / d;
+        const otherBotMeshes = bots
+          .filter(other => other.alive && other !== b)
+          .map(other => other.mesh);
+
+        const moved = tryMove(
+          b.mesh,
+          b.mesh.position.x + dirX * botSpeed * dt,
+          b.mesh.position.z + dirZ * botSpeed * dt,
+          .45,
+          otherBotMeshes
+        );
+
+        // Бот упёрся в камень — обходим по касательной
+        if (!moved) {
+          let obstacle = null, bestD = Infinity;
+          for (const o of obstacles) {
+            const od = Math.hypot(b.mesh.position.x - o.x, b.mesh.position.z - o.z);
+            if (od < bestD) { bestD = od; obstacle = o; }
           }
 
-          // Падение, лежание и подъём бота
-          if (b.knockedDown) {
+          if (obstacle) {
+            const ox = b.mesh.position.x - obstacle.x;
+            const oz = b.mesh.position.z - obstacle.z;
+            const dotT1 = -dirZ * ox + dirX * oz;
 
-            // Пока бот падает, ждём окончания анимации Lie_Down
-            if (b.knockdownTimer === -1) {
-              continue;
-            }
+            const tx = dotT1 > 0 ? dirZ : -dirZ;
+            const tz = dotT1 > 0 ? -dirX : dirX;
 
-            if (b.knockdownTimer > 0) {
-              b.knockdownTimer -= dt;
-            }
-
-            // Время лежания закончилось — начинаем вставать
-            if (b.knockdownTimer <= 0 && !b.standingUp) {
-              b.standingUp = true;
-
-              playBotAction(b.mesh, b.knockdownUp, false, .12);
-
-              const standAction = b.mesh.userData.actions[b.knockdownUp];
-
-              if (standAction) {
-                standAction.timeScale = 2;
-                b.knockdownTimer = standAction.getClip().duration / 2;
-              } else {
-                b.knockdownTimer = 0;
-              }
-            }
-
-            // Анимация подъёма закончилась
-            else if (b.knockdownTimer <= 0 && b.standingUp) {
-              b.knockedDown = false;
-              b.standingUp = false;
-              playAnimation(b.mesh, 'Idle', .15);
-            }
-
-            continue;
-          }
-
-          b.cooldown -= dt;
-
-          // Проверка оглушения
-          if (b.stunTimer > 0) {
-            b.stunTimer -= dt;
-
-            if (b.stunTimer <= 0) {
-              playAnimation(b.mesh, 'Idle', .15);
-            }
-
-            continue;
-          }
-
-          const dx = player.position.x - b.mesh.position.x;
-          const dz = player.position.z - b.mesh.position.z;
-          const d = Math.hypot(dx, dz);
-
-          if (d > 1.7) {
-
-            const botSpeed = 1.25;
-            const dirX = dx / d;
-            const dirZ = dz / d;
-            const otherBotMeshes = bots
-              .filter(other => other.alive && other !== b)
-              .map(other => other.mesh);
-
-            const moved = tryMove(
+            tryMove(
               b.mesh,
-              b.mesh.position.x + dirX * botSpeed * dt,
-              b.mesh.position.z + dirZ * botSpeed * dt,
+              b.mesh.position.x + tx * botSpeed * dt,
+              b.mesh.position.z + tz * botSpeed * dt,
               .45,
               otherBotMeshes
             );
+          }
+        }
 
-            // Бот упёрся в камень — обходим по касательной
-            if (!moved) {
-              let obstacle = null, bestD = Infinity;
-              for (const o of obstacles) {
-                const od = Math.hypot(b.mesh.position.x - o.x, b.mesh.position.z - o.z);
-                if (od < bestD) { bestD = od; obstacle = o; }
-              }
+        b.mesh.rotation.y = Math.atan2(dx, dz);
 
-              if (obstacle) {
-                const ox = b.mesh.position.x - obstacle.x;
-                const oz = b.mesh.position.z - obstacle.z;
-                const dotT1 = -dirZ * ox + dirX * oz;
+        if (b.mesh.userData.currentAction !== b.mesh.userData.actions?.Running_A) {
+          playAnimation(b.mesh, 'Run', .2);
+        }
 
-                const tx = dotT1 > 0 ? dirZ : -dirZ;
-                const tz = dotT1 > 0 ? -dirX : dirX;
+      } else if (b.cooldown <= 0) {
 
-                tryMove(
-                  b.mesh,
-                  b.mesh.position.x + tx * botSpeed * dt,
-                  b.mesh.position.z + tz * botSpeed * dt,
-                  .45,
-                  otherBotMeshes
-                );
-              }
-            }
+        b.cooldown = 1.2;
 
-            b.mesh.rotation.y = Math.atan2(dx, dz);
+        playAnimation(b.mesh, 'Attack', .08);
 
-            if (b.mesh.userData.currentAction !== b.mesh.userData.actions?.Running_A) {
-              playAnimation(b.mesh, 'Run', .2);
-            }
+        let incomingDamage = Math.max(
+          1,
+          Math.round(8 * (1 - armorReduction))
+        );
 
-          } else if (b.cooldown <= 0) {
+        if (isBlocking) {
 
-            b.cooldown = 1.2;
-
-            playAnimation(b.mesh, 'Attack', .08);
-
-            let incomingDamage = Math.max(
-              1,
-              Math.round(8 * (1 - armorReduction))
-            );
-
+          setTimeout(() => {
             if (isBlocking) {
-
-              setTimeout(() => {
-                if (isBlocking) {
-                  shieldFlash(player);
-                  playShieldSound();
-                }
-              }, 450);
-
-              incomingDamage = Math.max(
-                1,
-                Math.round(incomingDamage * 0.25)
-              );
-
-              say('🛡️ БЛОК ЩИТОМ!', 650);
-
-            } else {
-
-              playAnimation(player, 'Hit', .08);
-
+              shieldFlash(player);
+              playShieldSound();
             }
+          }, 450);
 
-            health = Math.max(0, health - incomingDamage);
-            hud();
+          incomingDamage = Math.max(
+            1,
+            Math.round(incomingDamage * 0.25)
+          );
 
-            if (health <= 0) {
-              endGame();
-              break;
-            }
+          say('🛡️ БЛОК ЩИТОМ!', 650);
 
-          } else {
+        } else {
 
-            const action = b.mesh.userData.currentAction;
+          playAnimation(player, 'Hit', .08);
 
-            if (!action || !action.isRunning()) {
-              playAnimation(b.mesh, 'Idle', .2);
-            }
+        }
 
-          }
+        health = Math.max(0, health - incomingDamage);
+        hud();
 
-          if (health <= 0) {
-            endGame();
-            break;
-          }
+        if (health <= 0) {
+          endGame();
+          break;
+        }
 
-        } // Закрываем цикл ботов
-        // Стабильная камера за героем
-        const cameraSmooth = 1;
+      } else {
 
-        cameraInitialized = true;
+        const action = b.mesh.userData.currentAction;
 
-        // Камера вращается вокруг героя от движения пальца
-        const angleDiff = Math.atan2(
-          Math.sin(cameraAngle - smoothCameraAngle),
-          Math.cos(cameraAngle - smoothCameraAngle)
-        );
+        if (!action || !action.isRunning()) {
+          playAnimation(b.mesh, 'Idle', .2);
+        }
 
-        smoothCameraAngle += angleDiff * (1 - Math.exp(-5 * dt));
-
-        const cameraRotation = smoothCameraAngle;
-
-        cameraDistance += (targetCameraDistance - cameraDistance) * 0.08;
-
-        const horizontalDistance =
-          cameraDistance * Math.cos(cameraPitch);
-
-        const targetCameraX =
-          player.position.x - Math.sin(cameraRotation) * horizontalDistance;
-
-        const targetCameraZ =
-          player.position.z - Math.cos(cameraRotation) * horizontalDistance;
-
-        const targetCameraY =
-          player.position.y + 1.1 + cameraDistance * Math.sin(cameraPitch);
-
-        camera.position.x +=
-          (targetCameraX - camera.position.x) * cameraSmooth;
-
-        camera.position.z +=
-          (targetCameraZ - camera.position.z) * cameraSmooth;
-
-        camera.position.y +=
-          (targetCameraY - camera.position.y) * cameraSmooth;
-
-        camera.lookAt(
-          player.position.x,
-          player.position.y + 1.1,
-          player.position.z
-        );
-
-        renderer.render(scene, camera);
       }
 
-      addEventListener('resize', () => {
-        camera.aspect = innerWidth / innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(innerWidth, innerHeight);
-        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
-      });
+      if (health <= 0) {
+        endGame();
+        break;
+      }
 
-      hud();
-      say('АРЕНА ГОТОВА! ПОБЕДИ И ВЕРНИСЬ ЗА ЛЕЧЕНИЕМ.', 2300);
-      animate();
+    } // Закрываем цикл ботов
+    // Стабильная камера за героем
+    const cameraSmooth = 1;
+
+    cameraInitialized = true;
+
+    // Камера вращается вокруг героя от движения пальца
+    const angleDiff = Math.atan2(
+      Math.sin(cameraAngle - smoothCameraAngle),
+      Math.cos(cameraAngle - smoothCameraAngle)
+    );
+
+    smoothCameraAngle += angleDiff * (1 - Math.exp(-5 * dt));
+
+    const cameraRotation = smoothCameraAngle;
+
+    cameraDistance += (targetCameraDistance - cameraDistance) * 0.08;
+
+    const horizontalDistance =
+      cameraDistance * Math.cos(cameraPitch);
+
+    const targetCameraX =
+      player.position.x - Math.sin(cameraRotation) * horizontalDistance;
+
+    const targetCameraZ =
+      player.position.z - Math.cos(cameraRotation) * horizontalDistance;
+
+    const targetCameraY =
+      player.position.y + 1.1 + cameraDistance * Math.sin(cameraPitch);
+
+    camera.position.x +=
+      (targetCameraX - camera.position.x) * cameraSmooth;
+
+    camera.position.z +=
+      (targetCameraZ - camera.position.z) * cameraSmooth;
+
+    camera.position.y +=
+      (targetCameraY - camera.position.y) * cameraSmooth;
+
+    camera.lookAt(
+      player.position.x,
+      player.position.y + 1.1,
+      player.position.z
+    );
+
+    renderer.render(scene, camera);
+      }
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+    });
+
+    hud();
+    say('АРЕНА ГОТОВА! ПОБЕДИ И ВЕРНИСЬ ЗА ЛЕЧЕНИЕМ.', 2300);
+    animate();
   </script>
 </body>
 
