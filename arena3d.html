@@ -249,6 +249,28 @@
       transform: scale(.94);
     }
 
+#runButton {
+  position: absolute;
+  right: 108px;
+  bottom: 0;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 3px solid #a8f5b5;
+  background: linear-gradient(145deg, #39bd69, #176b3b);
+  color: white;
+  font-weight: 900;
+  font-size: 12px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 4px 12px #0006;
+}
+
+#runButton:active {
+  background: linear-gradient(145deg, #8affaa, #279653);
+  transform: scale(.94);
+}
 
     #hint {
       position: fixed;
@@ -565,7 +587,7 @@
   <div id="mainMenu">
     <div class="menuPanel">
 
-      <div class="menuLogo">⚔ БИТВА ГЕРОЕВ</div>
+      <div class="menuLogo">⚔ БИТВА ЗА ТРОН</div>
       <div class="menuSubtitle">Добро пожаловать на арену!</div>
 
       <label class="menuLabel" for="heroNickname">
@@ -605,16 +627,15 @@
 
     </div>
   </div>
+  <div id="banner"></div>
   <div id="topbar">
-    <div class="pill">⚔ БИТВА ГЕРОЕВ</div>
-    <div class="pill" id="round">АРЕНА · 4 ПРОТИВНИКА</div>
+    <div class="pill">⚔ БИТВА ЗА ТРОН</div>
+    <div class="pill" id="round">ЛЕС · 4 ПРОТИВНИКА</div>
     <div class="pill" id="coins">🪙 0</div>
     <button id="shopButton">🛒 МАГАЗИН</button>
     <button id="inventoryButton">🎒 РЮКЗАК</button>
     <button id="music" aria-label="Музыка">♫ ВКЛ</button>
   </div>
-  <div id="banner">ГОТОВЬСЯ К БОЮ!</div>
-  <div id="hint">WASD — движение · ЛКМ — удар · Джойстик и кнопка АТАКА на телефоне</div>
 
   <div id="cameraTouchArea"></div>
   <button id="adminButton" style="
@@ -751,6 +772,7 @@ touch-action: manipulation;
     </div>
     <button id="attack">АТАКА</button>
     <button id="blockButton">🛡️ ЩИТ</button>
+    <button id="runButton">🏃 БЕГ</button>
   </div>
   <div id="bottomHud">
     <div class="hudbox">
@@ -969,6 +991,7 @@ onlineRoom.send(
 
             dogNetworkTargetRotation = state.dog.rotation;
             dogNetworkMoving = state.dog.moving;
+            dogIsCatchingUp = state.dog.running;
             if (dogStateInitialized && !dogTamed && state.dog.tamed) {
               say("🐕 ВЫ ПРИРУЧИЛИ СОБАКУ!", 4000);
             }
@@ -1007,6 +1030,8 @@ onlineRoom.send(
               }
             } else {
               entry.data = remoteData;
+              entry.moveDirectionX = remoteData.moveDirectionX ?? 0;
+              entry.moveDirectionY = remoteData.moveDirectionY ?? 0;
               if (entry.attackUntil && performance.now() < entry.attackUntil) {
               }
 
@@ -1094,7 +1119,11 @@ onlineRoom.send(
                     entry.hitUntil = 0;
                     entry.attackUntil = 0;
 
-                    const nextAnimation = remoteData.moving ? 'Run' : 'Idle';
+                    const nextAnimation = !remoteData.moving
+  ? 'Idle'
+  : remoteData.running
+    ? 'Run'
+    : 'Walk';
 
                     if (entry.currentAnimation !== nextAnimation) {
                       const data = entry.mesh.userData;
@@ -2715,8 +2744,8 @@ onlineRoom.send(
           const source = bigRockModels[i % 3 === 0 ? 1 : 0];
           const rock = source.clone(true);
 
-          rock.rotation.x = (Math.random() - .5) * .7;
-          rock.rotation.z = (Math.random() - .5) * .35;
+          rock.rotation.x = (rockRandom() - .5) * .7;
+          rock.rotation.z = (rockRandom() - .5) * .35;
 
           rock.traverse(o => {
             if (o.isMesh) {
@@ -2735,13 +2764,6 @@ onlineRoom.send(
 
           segment.rotation.y = -a;
           scene.add(segment);
-
-          // Коллизия большого камня
-          obstacles.push({
-            x: segment.position.x,
-            z: segment.position.z,
-            radius: 1.2
-          });
         }
       }
     }
@@ -2767,6 +2789,13 @@ onlineRoom.send(
 
       const rockCount = 72;
 
+      let rockSeed = 123456789;
+
+const rockRandom = () => {
+  rockSeed = (Math.imul(rockSeed, 1664525) + 1013904223) >>> 0;
+  return rockSeed / 4294967296;
+};
+
       for (let i = 0; i < rockCount; i++) {
 
         let rockX = 0;
@@ -2775,8 +2804,8 @@ onlineRoom.send(
 
         for (let attempt = 0; attempt < 100; attempt++) {
 
-          const angle = Math.random() * Math.PI * 2;
-          const distance = 12 + Math.random() * 58;
+          const angle = rockRandom() * Math.PI * 2;
+          const distance = 12 + rockRandom() * 58;
 
           rockX = Math.cos(angle) * distance;
           rockZ = Math.sin(angle) * distance;
@@ -2827,7 +2856,7 @@ onlineRoom.send(
         ];
 
         const rockColor = cartoonColors[
-          Math.floor(Math.random() * cartoonColors.length)
+          Math.floor(rockRandom() * cartoonColors.length)
         ];
 
         rock.traverse(o => {
@@ -2848,7 +2877,7 @@ onlineRoom.send(
               : applyStyle(o.material);
           }
         });
-        const scale = baseScale * (0.75 + Math.random() * 0.65);
+        const scale = baseScale * (0.75 + rockRandom() * 0.65);
         rock.scale.setScalar(scale);
 
         rock.position.set(
@@ -2857,9 +2886,9 @@ onlineRoom.send(
           rockZ - center.z * scale
         );
 
-        rock.rotation.y = Math.random() * Math.PI * 2;
-        rock.rotation.x = (Math.random() - 0.5) * 0.25;
-        rock.rotation.z = (Math.random() - 0.5) * 0.2;
+        rock.rotation.y = rockRandom() * Math.PI * 2;
+        rock.rotation.x = (rockRandom() - 0.5) * 0.25;
+        rock.rotation.z = (rockRandom() - 0.5) * 0.2;
 
         rock.traverse(o => {
           if (o.isMesh) {
@@ -2907,6 +2936,26 @@ onlineRoom.send(
     // Объявляем до функций, которые используют эти переменные
 
     const obstacles = [];
+
+// Постоянные позиции больших камней для всех игроков
+for (let i = 0; i < 21; i++) {
+  const a = i / 21 * Math.PI * 2;
+
+  obstacles.push({
+    x: Math.cos(a) * 82,
+    z: Math.sin(a) * 82,
+    radius: 1.2
+  });
+}
+
+// Одинаковая случайность для камней у всех игроков
+let rockSeed = 123456789;
+
+function rockRandom() {
+  rockSeed = (rockSeed * 1664525 + 1013904223) % 4294967296;
+  return rockSeed / 4294967296;
+}
+
     const loader = new GLTFLoader();
     let modelLoadFailed = false;
 
@@ -2976,7 +3025,7 @@ onlineRoom.send(
       const exact = {
         Idle: ['Idle'],
         Walk: ['Walking_C', 'Walking_A', 'Walking_B'],
-        Run: ['Running_A', 'Running_B'],
+        Run: ['Running_B', 'Running_A'],
         Attack: [
           'Dualwield_Melee_Attack_Chop',
           'Dualwield_Melee_Attack_Slice',
@@ -3007,7 +3056,13 @@ onlineRoom.send(
       }
 
       next.reset();
-      next.enabled = true;
+
+next.timeScale =
+  kind === 'Walk' ? 2.1 :
+  kind === 'Run' ? 1.3 :
+  1;
+
+next.enabled = true;
 
       const once =
         kind === 'Attack' ||
@@ -3668,6 +3723,7 @@ onlineRoom.send(
 
     health = maxHealth;
     let attackCooldown = 0, attackTimer = 0, moveX = 0, moveY = 0, stickPointer = null;
+    let mobileRunning = false;
     let playerState = 'Idle', playerAttackAction = null, playerHitUntil = 0;
     coinsText.textContent = '🪙 ' + coins;
     let godMode = false;
@@ -3903,6 +3959,23 @@ onlineRoom.send(
       arrowup: false, arrowleft: false, arrowdown: false, arrowright: false,
       space: false, shift: false
     };
+
+const runButton = document.getElementById('runButton');
+
+runButton.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  mobileRunning = true;
+  runButton.setPointerCapture(e.pointerId);
+});
+
+function stopMobileRun() {
+  mobileRunning = false;
+}
+
+runButton.addEventListener('pointerup', stopMobileRun);
+runButton.addEventListener('pointercancel', stopMobileRun);
+runButton.addEventListener('lostpointercapture', stopMobileRun);
+
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
       if (k === 'e') keyboard.e = false;
@@ -3935,6 +4008,7 @@ onlineRoom.send(
       if (e.key === 'Shift') {
         keyboard.shift = true;
       }
+
 
       if (Object.prototype.hasOwnProperty.call(keyboard, k)) {
         keyboard[k] = true;
@@ -4088,6 +4162,10 @@ onlineRoom.send(
       }
 
       next.reset();
+      next.timeScale =
+      kind === 'Walk' ? 1.3 :
+      kind === 'Run' ? 1.2 :
+      1;
       next.enabled = true;
       next.setLoop(THREE.LoopOnce, 1);
       next.clampWhenFinished = true;
@@ -5081,7 +5159,15 @@ onlineRoom.send(
   );
 
  dogActionButton.style.display =
-  !dogTamed && distance < 2.5 ? 'block' : 'none';
+  distance < 2.5 ? 'block' : 'none';
+
+if (!dogTamed) {
+  dogActionButton.textContent = '🐾 ПОГЛАДИТЬ СОБАКУ';
+} else if (dogOwnerSessionId === onlineRoom?.sessionId) {
+  dogActionButton.textContent = '🐕 ОТПУСТИТЬ ГУЛЯТЬ';
+} else {
+  dogActionButton.textContent = '❤️ СОБАКА УЖЕ ПРИРУЧЕНА';
+}
 }
       if (!gamePaused) {
         attackTimer = Math.max(0, attackTimer - dt);
@@ -5251,10 +5337,16 @@ onlineRoom.send(
 
       moving = Math.hypot(inputX, inputY) > .08;
 
+      // Направление движения героя
+const moveDirectionX = inputX;
+const moveDirectionY = inputY;
+
       if (moving) {
-        const speed = (isAdmin && godMode)
-          ? moveSpeed * adminFlySpeed
-          : moveSpeed;
+       const speed = (isAdmin && godMode)
+  ? moveSpeed * adminFlySpeed
+ : (keyboard.shift || mobileRunning)
+  ? moveSpeed * 1.7
+    : moveSpeed;
         const nextX = player.position.x + inputX * speed * dt;
         const nextZ = player.position.z + inputY * speed * dt;
 
@@ -5359,12 +5451,14 @@ if (dog && dogNetworkReady && onlineRoom) {
   dog.position.lerp(dogNetworkTarget, 0.12);
 
   dogMoving = dogNetworkMoving;
-  const rotationDiff = Math.atan2(
+ const rotationDiff = Math.atan2(
   Math.sin(dogNetworkTargetRotation - dog.rotation.y),
   Math.cos(dogNetworkTargetRotation - dog.rotation.y)
 );
 
-dog.rotation.y += rotationDiff * 0.04;
+const turnSpeed = 5;
+
+dog.rotation.y += rotationDiff * (1 - Math.exp(-turnSpeed * dt));
 }
 
 if (dog) {
@@ -5380,17 +5474,25 @@ if (dog) {
     animations &&
     dog.userData.currentAnimation !== nextAnimation
   ) {
-    Object.values(animations).forEach(action => action.fadeOut(0.3));
+
+  console.log("🐕 DOG ANIMATION:", {
+  nextAnimation,
+  moving: dogMoving,
+  catchingUp: dogIsCatchingUp,
+  available: Object.keys(animations)
+});
+
+    Object.values(animations).forEach(action => action.fadeOut(0.7));
 
     const action = animations[nextAnimation];
 
     if (action) {
       action.reset();
-      action.setEffectiveTimeScale(
-        nextAnimation === 'Run' ? 1.15 :
-        nextAnimation === 'Walk' ? 1.3 : 1
-      );
-      action.fadeIn(0.3).play();
+     action.setEffectiveTimeScale(
+  nextAnimation === 'Run' ? 0.9 :
+  nextAnimation === 'Walk' ? 1.3 : 1
+);
+      action.fadeIn(0.7).play();
     }
 
     dog.userData.currentAnimation = nextAnimation;
@@ -5403,13 +5505,16 @@ if (dog) {
 
       if (now - lastOnlineSend >= 66) {
 
-        onlineRoom.send("move", {
-          x: player.position.x,
-          y: player.position.y,
-          z: player.position.z,
-          rotation: player.rotation.y,
-          moving: moving
-        });
+       onlineRoom.send("move", {
+  x: player.position.x,
+  y: player.position.y,
+  z: player.position.z,
+  rotation: player.rotation.y,
+  moving: moving,
+  running: moving && keyboard.shift,
+  moveDirectionX: moveDirectionX,
+  moveDirectionY: moveDirectionY
+});
 
         lastOnlineSend = now;
       }
@@ -5468,15 +5573,18 @@ if (dog) {
         // Не перебиваем анимацию получения удара
       } else {
         playerHitUntil = 0;
+if (moving && (keyboard.shift || mobileRunning) && playerState !== 'Run') {
+  playAnimation(player, 'Run', .18);
+  playerState = 'Run';
 
-        if (moving && playerState !== 'Run') {
-          playAnimation(player, 'Run', .18);
-          playerState = 'Run';
+} else if (moving && !(keyboard.shift || mobileRunning) && playerState !== 'Walk') {
+  playAnimation(player, 'Walk', .18);
+  playerState = 'Walk';
 
-        } else if (!moving && playerState !== 'Idle') {
-          playAnimation(player, 'Idle', .2);
-          playerState = 'Idle';
-        }
+} else if (!moving && playerState !== 'Idle') {
+  playAnimation(player, 'Idle', .2);
+  playerState = 'Idle';
+}
       }
     }
 
