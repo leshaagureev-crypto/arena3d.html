@@ -901,6 +901,19 @@ touch-action: manipulation;
     let isAdmin = false;
     let bannerTimer = null;
 
+    const obstacles = [];
+
+// Постоянные позиции больших камней для всех игроков
+for (let i = 0; i < 21; i++) {
+  const a = i / 21 * Math.PI * 2;
+
+  obstacles.push({
+    x: Math.cos(a) * 82,
+    z: Math.sin(a) * 82,
+    radius: 1.2
+  });
+}
+
     async function connectToArenaOnline() {
       try {
         const adminKey = prompt("Введите секретный ключ администратора (оставь пустым для обычной игры):");
@@ -1569,6 +1582,7 @@ onlineRoom.send(
     document.getElementById('resetUpgrades').addEventListener('click', resetUpgrades);
     let gamePaused = false;
     const scene = new THREE.Scene();
+    const swayingTrees = [];
     scene.background = new THREE.Color(0x8eb8d2);
     scene.fog = new THREE.Fog(0x8eb8d2, 27, 58);
     const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 120);
@@ -1656,17 +1670,110 @@ onlineRoom.send(
     grassTexture.repeat.set(10, 10);
 
     const mat = (c, m = 0.05, r = .62) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
-    const grass = new THREE.MeshStandardMaterial({
-      map: grassTexture,
-      color: 0xffffff,
-      roughness: 1
-    });
+   const grass = new THREE.MeshStandardMaterial({
+  map: grassTexture,
+  color: 0xffffff,
+  roughness: 1
+});
 
     const stone = mat(0x7d898b), darkStone = mat(0x3d515d), gold = mat(0xf5bd42, .55);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(90, 120), grass);
-    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+   const floorGeometry = new THREE.PlaneGeometry(180, 180, 180, 180);
+   const floorPositions = floorGeometry.attributes.position;
+
+for (let i = 0; i < floorPositions.count; i++) {
+  const x = floorPositions.getX(i);
+  const z = floorPositions.getY(i);
+  const distance = Math.hypot(x, z);
+
+  if (distance > 90) {
+    floorPositions.setXY(
+      i,
+      x * 90 / distance,
+      z * 90 / distance
+    );
+  }
+
+  const worldX = floorPositions.getX(i);
+  const worldZ = -floorPositions.getY(i);
+
+  floorPositions.setZ(
+    i,
+    getTerrainHeight(worldX, worldZ)
+  );
+}
+
+floorPositions.needsUpdate = true;
+floorGeometry.computeVertexNormals();
+function getTerrainHeight(x, z) {
+
+  // Плавные холмы по всей карте
+  const hills =
+    Math.sin(x * 0.075) * 0.85 +
+    Math.cos(z * 0.065) * 0.75 +
+    Math.sin((x + z) * 0.045) * 0.65;
+
+  // Плавное углубление под озером
+  const dx = (x - 48) / 9;
+  const dz = (z + 48) / 6.3;
+  const distance = Math.sqrt(dx * dx + dz * dz);
+
+  const pondDepth =
+    -0.85 * (1 - THREE.MathUtils.smoothstep(distance, 0.65, 1.35));
+
+  // Маршрут лесной дорожки
+  const trailPoints = [
+    [-58, 20],
+    [-43, 9],
+    [-28, 16],
+    [-13, 8],
+    [0, -5],
+    [15, -13],
+    [30, -8],
+    [43, 7],
+    [58, 3]
+  ];
+
+  // Расстояние от точки земли до маршрута
+  let trailDistance = Infinity;
+
+  for (let i = 0; i < trailPoints.length - 1; i++) {
+    const a = trailPoints[i];
+    const b = trailPoints[i + 1];
+
+    const vx = b[0] - a[0];
+    const vz = b[1] - a[1];
+
+    const t = THREE.MathUtils.clamp(
+      ((x - a[0]) * vx + (z - a[1]) * vz) /
+      (vx * vx + vz * vz),
+      0, 1
+    );
+
+    const px = a[0] + vx * t;
+    const pz = a[1] + vz * t;
+
+    trailDistance = Math.min(
+      trailDistance,
+      Math.hypot(x - px, z - pz)
+    );
+  }
+
+  // Углубление земли под тропинкой
+  const trailDepth =
+    -0.42 * (1 - THREE.MathUtils.smoothstep(
+      trailDistance, 2.0, 3.4
+    ));
+
+  return hills + pondDepth + trailDepth;
+}
+const floor = new THREE.Mesh(floorGeometry, grass);
+
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = 0;
+floor.receiveShadow = true;
+scene.add(floor);
     const outer = new THREE.Mesh(new THREE.CircleGeometry(95, 120), mat(0x82966b));
-    outer.rotation.x = -Math.PI / 2; outer.position.y = -.035; outer.receiveShadow = true; scene.add(outer);
+    outer.rotation.x = -Math.PI / 2; outer.position.y = -4; outer.receiveShadow = true; scene.add(outer);
 
     let forestLowGrass = null;
     let forestWildGrass = null;
@@ -1713,11 +1820,11 @@ onlineRoom.send(
 
         bush.scale.setScalar(scale);
 
-        bush.position.set(
-          pos.x,
-          -box.min.y * scale,
-          pos.z
-        );
+       bush.position.set(
+      pos.x,
+      getTerrainHeight(pos.x, pos.z) - box.min.y * scale,
+      pos.z
+      );
 
         bush.rotation.y = pos.rotation;
 
@@ -1758,6 +1865,7 @@ onlineRoom.send(
     forestTrailTexture.colorSpace = THREE.SRGBColorSpace;
     forestTrailTexture.wrapS = THREE.RepeatWrapping;
     forestTrailTexture.wrapT = THREE.RepeatWrapping;
+    forestTrailTexture.repeat.set(0.5, 0.5);
 
     const forestTrailCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-58, 0, 20),
@@ -1848,10 +1956,10 @@ onlineRoom.send(
       ).normalize();
 
       const irregularWidth =
-        2.8 +
-        Math.sin(i * 0.19) * 0.38 +
-        Math.sin(i * 0.47) * 0.25 +
-        Math.sin(i * 0.83) * 0.12;
+  2.2 +
+  Math.sin(i * 0.19) * 0.3 +
+  Math.sin(i * 0.47) * 0.2 +
+  Math.sin(i * 0.83) * 0.1;
 
       const left = point.clone().addScaledVector(side, irregularWidth);
       const right = point.clone().addScaledVector(side, -irregularWidth);
@@ -1887,20 +1995,22 @@ onlineRoom.send(
         );
       }
 
-      left.y = 0.035;
-      right.y = 0.035;
+      left.y = getTerrainHeight(left.x, left.z) + 0.02;
+      right.y = getTerrainHeight(right.x, right.z) + 0.02;
 
       forestTrailPositions.push(
         left.x, left.y, left.z,
         right.x, right.y, right.z
       );
 
-      const v = t * forestTrailLength / 7;
+      const v = t * forestTrailLength / 4;
 
-      forestTrailUvs.push(
-        0, v,
-        1, v
-      );
+     const textureScale = 0.5;
+
+forestTrailUvs.push(
+  0, v * textureScale,
+  textureScale, v * textureScale
+);
 
       if (i < forestTrailSegments) {
         const a = i * 2;
@@ -1943,65 +2053,116 @@ onlineRoom.send(
     forestTrail.castShadow = false;
 
     scene.add(forestTrail);
-    // ===== ТЁМНАЯ ОКАНТОВКА ЛЕСНОЙ ТРОПЫ =====
-    const trailBorderGeometry = new THREE.BufferGeometry();
-
-    trailBorderGeometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(trailBorderPositions, 3)
-    );
-
-    trailBorderGeometry.setIndex(trailBorderIndices);
-    trailBorderGeometry.computeVertexNormals();
-
-    const trailBorderMaterial = new THREE.MeshStandardMaterial({
-      color: 0x40372b,
-      roughness: 1,
-      metalness: 0,
-      side: THREE.DoubleSide
-    });
-
-    const trailBorder = new THREE.Mesh(
-      trailBorderGeometry,
-      trailBorderMaterial
-    );
-
-    trailBorder.receiveShadow = true;
-    trailBorder.castShadow = false;
-
-    scene.add(trailBorder);
-
-    // ===== 3D-ТРАВА ВДОЛЬ ЛЕСНОЙ ТРОПЫ =====
 
     const forestPondX = 48;
     const forestPondZ = -48;
 
-    const forestPondShore = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 48, 24),
-      new THREE.MeshStandardMaterial({
-        color: 0x4c5946,
-        roughness: 1
-      })
+   const forestPondTexture = new THREE.TextureLoader().load(
+  './textures/Voda.jpg'
+);
+
+
+forestPondTexture.wrapS = THREE.RepeatWrapping;
+forestPondTexture.wrapT = THREE.RepeatWrapping;
+forestPondTexture.repeat.set(1, 1);
+
+const waterGeometry = new THREE.CircleGeometry(1, 96);
+const waterPositions = waterGeometry.attributes.position;
+
+for (let i = 0; i < waterPositions.count; i++) {
+  const x = waterPositions.getX(i);
+  const y = waterPositions.getY(i);
+
+  const angle = Math.atan2(y, x);
+  const radius = Math.sqrt(x * x + y * y);
+
+  if (radius > 0.9) {
+    const wave =
+      Math.sin(angle * 5) * 0.025 +
+      Math.sin(angle * 9 + 1.5) * 0.015 +
+      Math.sin(angle * 15) * 0.008;
+
+    const newRadius = radius + wave;
+
+    waterPositions.setXY(
+      i,
+      Math.cos(angle) * newRadius,
+      Math.sin(angle) * newRadius
     );
+  }
+}
 
-    forestPondShore.scale.set(9, 0.22, 6.3);
-    forestPondShore.position.set(forestPondX, -0.5, forestPondZ);
-    forestPondShore.receiveShadow = true;
-    scene.add(forestPondShore);
+const waterBaseY =
+  getTerrainHeight(forestPondX, forestPondZ) + 0.28;
 
-    const forestPondWater = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 64),
-      new THREE.MeshBasicMaterial({
-        map: new THREE.TextureLoader().load('./textures/Voda.jpg'),
-        side: THREE.DoubleSide
-      })
-    );
+for (let i = 0; i < waterPositions.count; i++) {
+  const x = waterPositions.getX(i);
+  const y = waterPositions.getY(i);
 
-    forestPondWater.rotation.x = -Math.PI / 2;
-    forestPondWater.scale.set(7.8, 5.2, 1);
-    forestPondWater.position.set(forestPondX, 0.2, forestPondZ);
+  const worldX = forestPondX + x * 6.9;
+  const worldZ = forestPondZ - y * 4.7;
 
-    scene.add(forestPondWater);
+  const terrainY = getTerrainHeight(worldX, worldZ);
+
+  waterPositions.setZ(
+    i,
+    terrainY + 0.03 - waterBaseY
+  );
+}
+
+const forestPondWater = new THREE.Mesh(
+  waterGeometry,
+  new THREE.MeshBasicMaterial({
+    map: forestPondTexture,
+    side: THREE.DoubleSide
+  })
+);
+
+forestPondWater.rotation.x = -Math.PI / 2;
+forestPondWater.scale.set(6.9, 4.7, 1);
+forestPondWater.position.set(
+  forestPondX,
+  getTerrainHeight(forestPondX, forestPondZ) + 0.28,
+  forestPondZ
+);
+
+scene.add(forestPondWater);
+
+// ===== РЯБЬ НА ЛЕСНОМ ОЗЕРЕ =====
+const pondRipples = [];
+function createPondRipple() {
+  const geometry = new THREE.RingGeometry(0.88, 1, 48);
+
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xc5e8e8,
+    transparent: true,
+    opacity: 0.7,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+
+  const ripple = new THREE.Mesh(geometry, material);
+
+  const x = forestPondX + (Math.random() - 0.5) * 7;
+  const z = forestPondZ + (Math.random() - 0.5) * 4.5;
+
+  ripple.rotation.x = -Math.PI / 2;
+  ripple.position.set(
+    x,
+    getTerrainHeight(x, z) + 0.065,
+    z
+  );
+
+  scene.add(ripple);
+
+  pondRipples.push({
+    mesh: ripple,
+    geometry: geometry,
+    material: material,
+    life: 0,
+    duration: 2.5
+  });
+}
 
     // ===== НЕРОВНЫЙ ПЕСЧАНЫЙ БЕРЕГ =====
     const sandGeometry = new THREE.RingGeometry(0.82, 1.18, 96, 8);
@@ -2010,25 +2171,35 @@ onlineRoom.send(
     const sandPositions = sandGeometry.attributes.position;
 
     for (let i = 0; i < sandPositions.count; i++) {
-      const x = sandPositions.getX(i);
-      const y = sandPositions.getY(i);
+  const x = sandPositions.getX(i);
+  const y = sandPositions.getY(i);
 
-      const angle = Math.atan2(y, x);
-      const radius = Math.sqrt(x * x + y * y);
+  const angle = Math.atan2(y, x);
+  const radius = Math.sqrt(x * x + y * y);
 
-      const wave =
-        Math.sin(angle * 5) * 0.045 +
-        Math.sin(angle * 9 + 1.5) * 0.025 +
-        Math.sin(angle * 17) * 0.012;
+  const wave =
+    Math.sin(angle * 5) * 0.045 +
+    Math.sin(angle * 9 + 1.5) * 0.025 +
+    Math.sin(angle * 17) * 0.012;
 
-      const newRadius = radius + wave * (radius > 1 ? 1 : 0.6);
+  const newRadius = radius + wave * (radius > 1 ? 1 : 0.6);
 
-      sandPositions.setXY(
-        i,
-        Math.cos(angle) * newRadius,
-        Math.sin(angle) * newRadius
-      );
-    }
+  const localX = Math.cos(angle) * newRadius;
+  const localY = Math.sin(angle) * newRadius;
+
+  const worldX = forestPondX + localX * 8.2;
+  const worldZ = forestPondZ - localY * 5.6;
+
+  const terrainY = getTerrainHeight(worldX, worldZ);
+  const baseY = getTerrainHeight(forestPondX, forestPondZ) + 0.18;
+
+  sandPositions.setXYZ(
+    i,
+    localX,
+    localY,
+    terrainY + 0.03 - baseY
+  );
+}
 
     sandGeometry.computeVertexNormals();
 
@@ -2043,15 +2214,67 @@ onlineRoom.send(
 
     sandBank.rotation.x = -Math.PI / 2;
     sandBank.scale.set(8.2, 5.6, 1);
-    sandBank.position.set(forestPondX, 0.05, forestPondZ);
+    sandBank.position.set(
+    forestPondX,
+    getTerrainHeight(forestPondX, forestPondZ) + 0.18,
+    forestPondZ
+    );
 
     scene.add(sandBank);
 
-    sandBank.rotation.x = -Math.PI / 2;
-    sandBank.scale.set(8.2, 5.6, 1);
-    sandBank.position.set(forestPondX, 0.05, forestPondZ);
-    sandBank.receiveShadow = true;
-    scene.add(sandBank);
+    // ===== ВЛАЖНЫЙ ПЕСОК У КРОМКИ ВОДЫ =====
+const wetSandGeometry = new THREE.RingGeometry(0.82, 0.85, 96, 8);
+const wetSandPositions = wetSandGeometry.attributes.position;
+
+for (let i = 0; i < wetSandPositions.count; i++) {
+  const x = wetSandPositions.getX(i);
+  const y = wetSandPositions.getY(i);
+
+  const angle = Math.atan2(y, x);
+  const radius = Math.sqrt(x * x + y * y);
+
+  const wave =
+    Math.sin(angle * 5) * 0.045 +
+    Math.sin(angle * 9 + 1.5) * 0.025 +
+    Math.sin(angle * 17) * 0.012;
+
+  const newRadius = radius + wave * (radius > 1 ? 1 : 0.6);
+
+  const localX = Math.cos(angle) * newRadius;
+  const localY = Math.sin(angle) * newRadius;
+
+  const worldX = forestPondX + localX * 8.2;
+  const worldZ = forestPondZ - localY * 5.6;
+
+  const terrainY = getTerrainHeight(worldX, worldZ);
+  const baseY = getTerrainHeight(forestPondX, forestPondZ) + 0.18;
+
+  wetSandPositions.setXYZ(
+    i,
+    localX,
+    localY,
+    terrainY + 0.045 - baseY
+  );
+}
+
+const wetSand = new THREE.Mesh(
+  wetSandGeometry,
+  new THREE.MeshStandardMaterial({
+    color: 0x9b825f,
+    roughness: 1,
+    side: THREE.DoubleSide
+  })
+);
+
+wetSand.rotation.x = -Math.PI / 2;
+wetSand.scale.set(8.2, 5.6, 1);
+wetSand.position.set(
+  forestPondX,
+  getTerrainHeight(forestPondX, forestPondZ) + 0.18,
+  forestPondZ
+);
+
+scene.add(wetSand);
 
     const testTexture = new THREE.TextureLoader();
 
@@ -2082,11 +2305,14 @@ onlineRoom.send(
 
         reeds.scale.setScalar(group.scale);
 
-        reeds.position.set(
-          forestPondX + group.x,
-          0,
-          forestPondZ + group.z
-        );
+        const reedX = forestPondX + group.x;
+const reedZ = forestPondZ + group.z;
+
+reeds.position.set(
+  reedX,
+  getTerrainHeight(reedX, reedZ),
+  reedZ
+);
 
         reeds.rotation.y = group.rotation;
 
@@ -2129,11 +2355,14 @@ onlineRoom.send(
         const finalScale = baseScale * variation;
         grass.scale.setScalar(finalScale);
 
-        grass.position.set(
-          point.x + side.x * offset,
-          -bounds.min.y * finalScale + 0.08,
-          point.z + side.z * offset
-        );
+        const grassX = point.x + side.x * offset;
+const grassZ = point.z + side.z * offset;
+
+grass.position.set(
+  grassX,
+  getTerrainHeight(grassX, grassZ) - bounds.min.y * finalScale + 0.08,
+  grassZ
+);
 
         grass.rotation.y = Math.random() * Math.PI * 2;
 
@@ -2172,11 +2401,11 @@ onlineRoom.send(
     });
 
 
-    // ===== ФИОЛЕТОВЫЕ ЖАКАРАНДЫ =====
+    // ===== ДУБ =====
     const forestTreeInstances = [];
-    const JACARANDA_FILES = [
-      './models/Jacaranda_1086.glb'
-    ];
+   const JACARANDA_FILES = [
+  './models/Dub1.glb'
+];
 
     const jacarandaLoader = new GLTFLoader();
     const jacarandaModels = [];
@@ -2230,7 +2459,11 @@ onlineRoom.send(
 
         if (!safePosition) continue;
 
-        tree.position.set(treeX, 0, treeZ);
+        tree.position.set(
+  treeX,
+  getTerrainHeight(treeX, treeZ),
+  treeZ
+);
         tree.rotation.y = forestRandom() * Math.PI * 2;
         tree.scale.multiplyScalar(0.8 + forestRandom() * 0.5);
 
@@ -2241,8 +2474,9 @@ onlineRoom.send(
           }
         });
 
-        scene.add(tree);
+                scene.add(tree);
         forestTreeInstances.push(tree);
+        swayingTrees.push(tree);
       }
 
       populateForestGrass();
@@ -2384,11 +2618,14 @@ onlineRoom.send(
 
         const sunflower = sunflowerTemplate.clone(true);
 
-        sunflower.position.set(
-          meadowTargetX + (x - meadowCenterX) * 0.5,
-          0,
-          meadowTargetZ + (z - meadowCenterZ) * 0.5
-        );
+        const sunflowerX = meadowTargetX + (x - meadowCenterX) * 0.5;
+const sunflowerZ = meadowTargetZ + (z - meadowCenterZ) * 0.5;
+
+sunflower.position.set(
+  sunflowerX,
+  getTerrainHeight(sunflowerX, sunflowerZ),
+  sunflowerZ
+);
 
         sunflower.rotation.y = rotation;
         sunflower.scale.setScalar(0.8);
@@ -2420,24 +2657,6 @@ onlineRoom.send(
       console.error('Ошибка загрузки подсолнухов:', error);
     });
 
-    // ===== ТРАВА ВОКРУГ ЛЕСНЫХ ДЕРЕВЬЕВ =====
-
-    const forestGrassLoader = new GLTFLoader();
-
-
-    function registerForestWind(tree) {
-      tree.traverse(o => {
-        if (o.isMesh) {
-          forestWindObjects.push({
-            object: o,
-            baseRotation: o.rotation.z,
-            phase: Math.random() * Math.PI * 2,
-            speed: 0.7 + Math.random() * 0.5,
-            strength: 0.015 + Math.random() * 0.015
-          });
-        }
-      });
-    }
 
     function createGrassRandom(seed) {
       let state = seed;
@@ -2467,11 +2686,17 @@ onlineRoom.send(
 
         grass.scale.multiplyScalar(scale);
 
-        grass.position.set(
-          tree.position.x + Math.cos(angle) * radius * treeScale,
-          grassHeight,
-          tree.position.z + Math.sin(angle) * radius * treeScale
-        );
+        const grassX =
+  tree.position.x + Math.cos(angle) * radius * treeScale;
+
+const grassZ =
+  tree.position.z + Math.sin(angle) * radius * treeScale;
+
+grass.position.set(
+  grassX,
+  getTerrainHeight(grassX, grassZ) + grassHeight,
+  grassZ
+);
 
         grass.rotation.y = grassRandom() * Math.PI * 2;
 
@@ -2537,7 +2762,7 @@ onlineRoom.send(
       './models/Dub4.glb',
       './models/Elka.glb',
       './models/Iva.glb',
-      './models/Peach_1187.glb',
+      './models/Dub2.glb',
       './models/Derevo1.glb',
       './models/Derevo2.glb',
       './models/Derevo1.glb',
@@ -2562,6 +2787,8 @@ onlineRoom.send(
 
     function finishForestTreeLoading() {
       if (forestTreeFilesLoaded !== FOREST_TREE_FILES.length) return;
+
+      console.log('Деревья загружены:', forestTreeModels.length);
 
       if (forestTreeModels.length === 0) {
         console.error('Не удалось загрузить ни одной модели дерева!');
@@ -2616,14 +2843,20 @@ onlineRoom.send(
 
         if (!safePosition) continue;
 
-        tree.position.set(treeX, 0, treeZ);
-        tree.rotation.y = forestRandom() * Math.PI * 2;
+       const extraScale =
+  (source.userData.isElka === true
+    ? 3.0
+    : 0.8 + forestRandom() * 0.5) * 1.3;
 
-        tree.scale.multiplyScalar(
-          (source.userData.isElka === true
-            ? 3.0
-            : 0.8 + forestRandom() * 0.5) * 1.15
-        );
+tree.scale.multiplyScalar(extraScale);
+
+tree.position.set(treeX, 0, treeZ);
+
+const treeBounds = new THREE.Box3().setFromObject(tree);
+
+tree.position.y = getTerrainHeight(treeX, treeZ) - treeBounds.min.y;
+
+tree.rotation.y = forestRandom() * Math.PI * 2;
 
         tree.traverse(o => {
           if (o.isMesh) {
@@ -2634,8 +2867,39 @@ onlineRoom.send(
 
         scene.add(tree);
         forestTreeInstances.push(tree);
-        registerForestWind(tree);
+        swayingTrees.push(tree);
       }
+
+      // ===== 6 ДЕРЕВЬЕВ НА ПУСТОМ УЧАСТКЕ =====
+const extraTreePositions = [
+  { x: 11.5, z: 1.0, model: 'Dub.glb', scale: 1.2, rotation: 0 },
+  { x: 19.0, z: -1.5, model: 'Dub1.glb', scale: 1.3, rotation: 0.5 },
+  { x: 25.0, z: 5.0, model: 'Dub2.glb', scale: 1.2, rotation: 1 },
+  { x: 14.0, z: 11.0, model: 'Dub3.glb', scale: 1.3, rotation: 1.5 },
+  { x: 21.5, z: 14.0, model: 'Dub4.glb', scale: 1.2, rotation: 2 },
+  { x: 27.0, z: 12.0, model: 'Elka.glb', scale: 2.5, rotation: 0 }
+];
+
+for (const pos of extraTreePositions) {
+  const source = forestTreeModels.find(
+    tree => tree.userData.forestFile === pos.model
+  );
+
+  if (!source) continue;
+
+  const tree = source.clone(true);
+  tree.scale.multiplyScalar(pos.scale);
+  tree.position.set(pos.x, 0, pos.z);
+
+  const bounds = new THREE.Box3().setFromObject(tree);
+  tree.position.y = getTerrainHeight(pos.x, pos.z) - bounds.min.y;
+
+  tree.rotation.y = pos.rotation;
+
+  scene.add(tree);
+  forestTreeInstances.push(tree);
+  swayingTrees.push(tree);
+}
 
       // Отдельное дерево Derevo3 возле пруда
       const derevo3 = forestTreeModels.find(
@@ -2643,11 +2907,15 @@ onlineRoom.send(
       );
 
       if (derevo3) {
-        const pondTree = derevo3.clone(true);
+        const pondTree = derevo3.clone(true);Ы
 
-        pondTree.position.set(58, 0, -48);
-        pondTree.rotation.y = Math.PI / 2;
-        pondTree.scale.multiplyScalar(1.5);
+       pondTree.position.set(58, 0, -48);
+       pondTree.rotation.y = Math.PI / 2;
+       pondTree.scale.multiplyScalar(1.5);
+
+       const pondTreeBounds = new THREE.Box3().setFromObject(pondTree);
+       pondTree.position.y =
+       getTerrainHeight(58, -48) - pondTreeBounds.min.y;
 
         pondTree.traverse(o => {
           if (o.isMesh) {
@@ -2657,11 +2925,16 @@ onlineRoom.send(
         });
 
         scene.add(pondTree);
+        swayingTrees.push(pondTree);
         const pondTree2 = derevo3.clone(true);
 
         pondTree2.position.set(54, 0, -53);
-        pondTree2.rotation.y = Math.PI / 3;
-        pondTree2.scale.multiplyScalar(1.3);
+pondTree2.rotation.y = Math.PI / 3;
+pondTree2.scale.multiplyScalar(1.3);
+
+const pondTree2Bounds = new THREE.Box3().setFromObject(pondTree2);
+pondTree2.position.y =
+  getTerrainHeight(54, -53) - pondTree2Bounds.min.y;
 
         pondTree2.traverse(o => {
           if (o.isMesh) {
@@ -2671,6 +2944,7 @@ onlineRoom.send(
         });
 
         scene.add(pondTree2);
+        swayingTrees.push(pondTree2);
       }
 
       forestTreesReady = true;
@@ -2682,15 +2956,17 @@ onlineRoom.send(
       treeLoader.load(file, gltf => {
 
         const treeTemplate = gltf.scene;
+        treeTemplate.userData.forestFile = file.split('/').pop();
         treeTemplate.userData.isElka = file.includes('Elka.glb');
         treeTemplate.userData.isDerevo3 = file.includes('Derevo3.glb');
 
         const bounds = new THREE.Box3().setFromObject(treeTemplate);
         const size = bounds.getSize(new THREE.Vector3());
 
-        const treeScale = (file.includes('Elka.glb') ? 7.5 : 5) / Math.max(size.y, 0.001);
+        const treeScale = (file.includes('Elka.glb') ? 3.75 : 5) / Math.max(size.y, 0.001);
 
         treeTemplate.scale.setScalar(treeScale);
+        treeTemplate.scale.multiplyScalar(1.3);
         treeTemplate.position.y = -bounds.min.y * treeScale;
 
         forestTreeModels.push(treeTemplate);
@@ -2880,12 +3156,14 @@ const rockRandom = () => {
         const scale = baseScale * (0.75 + rockRandom() * 0.65);
         rock.scale.setScalar(scale);
 
-        rock.position.set(
-          rockX - center.x * scale,
-          -bounds.min.y * scale,
-          rockZ - center.z * scale
-        );
+        const finalRockX = rockX - center.x * scale;
+const finalRockZ = rockZ - center.z * scale;
 
+rock.position.set(
+  finalRockX,
+  getTerrainHeight(finalRockX, finalRockZ) - bounds.min.y * scale,
+  finalRockZ
+);
         rock.rotation.y = rockRandom() * Math.PI * 2;
         rock.rotation.x = (rockRandom() - 0.5) * 0.25;
         rock.rotation.z = (rockRandom() - 0.5) * 0.2;
@@ -2935,18 +3213,6 @@ const rockRandom = () => {
 
     // Объявляем до функций, которые используют эти переменные
 
-    const obstacles = [];
-
-// Постоянные позиции больших камней для всех игроков
-for (let i = 0; i < 21; i++) {
-  const a = i / 21 * Math.PI * 2;
-
-  obstacles.push({
-    x: Math.cos(a) * 82,
-    z: Math.sin(a) * 82,
-    radius: 1.2
-  });
-}
 
 // Одинаковая случайность для камней у всех игроков
 let rockSeed = 123456789;
@@ -3546,11 +3812,14 @@ next.enabled = true;
         segment.add(model);
 
         const a = i / count * Math.PI * 2;
-        segment.position.set(
-          Math.cos(a) * 82,
-          -1.4,
-          Math.sin(a) * 82
-        );
+       const rockX = Math.cos(a) * 82;
+const rockZ = Math.sin(a) * 82;
+
+segment.position.set(
+  rockX,
+  getTerrainHeight(rockX, rockZ),
+  rockZ
+);
 
         segment.rotation.y = -a;
         scene.add(segment);
@@ -3596,12 +3865,17 @@ next.enabled = true;
       const oldPlayer = player.children[0];
       player.remove(oldPlayer);
       const realPlayer = prepareModel(modelTemplate);
-      player.add(realPlayer);
+player.add(realPlayer);
       const playerMixer = new THREE.AnimationMixer(realPlayer);
-      player.userData.model = realPlayer; player.userData.mixer = playerMixer; mixers.push(playerMixer);
-      player.userData.actions = {};
-      for (const clip of modelClips) player.userData.actions[clip.name] = playerMixer.clipAction(clip);
-      player.userData.currentAction = null;
+player.userData.model = realPlayer;
+player.userData.mixer = playerMixer;
+mixers.push(playerMixer);
+
+player.userData.actions = {};
+for (const clip of modelClips) {
+  player.userData.actions[clip.name] = playerMixer.clipAction(clip);
+}
+player.userData.currentAction = null;
       // Создаём независимые слои анимации
       const findClip = name => modelClips.find(c => c.name === name);
       const attackClips = {
@@ -3645,7 +3919,29 @@ next.enabled = true;
         }
       }
 
-      playAnimation(player, 'Idle', .01);
+      playAnimation(player, 'Idle', .15);
+      const rootBone = player.userData.model.getObjectByName('root');
+
+console.log(
+  'ROOT ПОСЛЕ IDLE:',
+  rootBone ? rootBone.position.toArray() : 'root не найден'
+);
+
+const hipsBone = player.userData.model.getObjectByName('hips');
+
+console.log(
+  'HIPS ПОСЛЕ IDLE:',
+  hipsBone ? hipsBone.position.toArray() : 'hips не найден'
+);
+
+      const idleClip = modelClips.find(c => c.name === 'Idle');
+
+console.log(
+  'КАНАЛЫ IDLE:',
+  idleClip
+    ? idleClip.tracks.map(t => t.name).filter(n => /position|hips|root/i.test(n))
+    : 'Idle не найден'
+);
 
       // Мягкое расталкивание ботов друг от друга
       for (const a of bots) {
@@ -5209,8 +5505,68 @@ if (!dogTamed) {
         for (const mixer of mixers) mixer.update(dt);
         for (const mixer of bushMixers) mixer.update(dt);
 
+        if (player.userData.model) {
+  player.userData.model.updateMatrixWorld(true);
+
+ const footNames = ['footl', 'footr', 'toesl', 'toesr'];
+
+for (const name of footNames) {
+  const bone = player.userData.model.getObjectByName(name);
+
+  if (bone) {
+    const pos = new THREE.Vector3();
+    bone.getWorldPosition(pos);
+    console.log("ВЫСОТА " + name + ":", pos.y);
+  }
+}
+
+  const testBounds = new THREE.Box3().setFromObject(
+    player.userData.model
+  );
+
+  console.log("НИЗ ПОСЛЕ АНИМАЦИИ:", testBounds.min.y);
+}
+
         // ===== ВЕТЕР В ЛЕСУ =====
         const windTime = clock.elapsedTime;
+
+        console.log("Деревьев качается:", swayingTrees.length);
+        // ===== КАЧАНИЕ ДЕРЕВЬЕВ DEREVO3 НА ВЕТРУ =====
+for (let i = 0; i < swayingTrees.length; i++) {
+  const tree = swayingTrees[i];
+
+  tree.rotation.z =
+    Math.sin(windTime * 0.8 + i * 2) * 0.025;
+
+  tree.rotation.x =
+    Math.sin(windTime * 0.6 + i * 2) * 0.015;
+}
+
+        // ===== ПОЯВЛЕНИЕ НОВОЙ РЯБИ =====
+if (!gamePaused && windTime - (pondRipples.lastSpawn || 0) > 0.8) {
+  createPondRipple();
+  pondRipples.lastSpawn = windTime;
+}
+
+        // ===== АНИМАЦИЯ РЯБИ НА ОЗЕРЕ =====
+for (let i = pondRipples.length - 1; i >= 0; i--) {
+  const ripple = pondRipples[i];
+
+  ripple.life += dt;
+
+  const progress = ripple.life / ripple.duration;
+  const size = 0.15 + progress * 0.65;
+
+  ripple.mesh.scale.set(size, size, 1);
+  ripple.material.opacity = 0.35 * (1 - progress);
+
+  if (progress >= 1) {
+    scene.remove(ripple.mesh);
+    ripple.geometry.dispose();
+    ripple.material.dispose();
+    pondRipples.splice(i, 1);
+  }
+}
 
         // ===== ДВИЖЕНИЕ СВЕТЛЯЧКОВ =====
         for (const item of fireflyObjects) {
@@ -5412,27 +5768,56 @@ const moveDirectionY = inputY;
         player.position.y = Math.max(0, player.position.y);
       }
 
-      // ===== ПОГРУЖЕНИЕ ИГРОКА В ОЗЕРО =====
-      if (!(isAdmin && godMode)) {
-        const pondX = 48;
-        const pondZ = -48;
+     // ===== ВЫСОТА ИГРОКА ПО РЕЛЬЕФУ И ПОГРУЖЕНИЕ В ОЗЕРО =====
+if (!(isAdmin && godMode)) {
+  const checkRay = new THREE.Raycaster(
+  new THREE.Vector3(player.position.x, 20, player.position.z),
+  new THREE.Vector3(0, -1, 0)
+);
 
-        const dx = (player.position.x - pondX) / 7.8;
-        const dz = (player.position.z - pondZ) / 5.2;
+const groundCheck = checkRay.intersectObject(floor);
 
-        const distance = Math.sqrt(dx * dx + dz * dz);
+const groundY = groundCheck.length > 0
+  ? groundCheck[0].point.y
+  : getTerrainHeight(player.position.x, player.position.z);
 
-        const depth = THREE.MathUtils.clamp(1 - distance, 0, 1);
+  const pondX = 48;
+  const pondZ = -48;
 
-        const targetY = -depth * 1.8;
+  const dx = (player.position.x - pondX) / 7.8;
+  const dz = (player.position.z - pondZ) / 5.2;
 
-        player.position.y = THREE.MathUtils.damp(
-          player.position.y,
-          targetY,
-          5,
-          dt
-        );
-      }
+  const distance = Math.sqrt(dx * dx + dz * dz);
+  const depth = THREE.MathUtils.clamp(1 - distance, 0, 1);
+
+  const targetY = groundY - depth * 1.2;
+
+  player.position.y = targetY - 0.17;
+  player.userData.model.updateMatrixWorld(true);
+  console.log("ПОЗИЦИЯ ИГРОКА:", player.position.y);
+console.log("ПОЗИЦИЯ МОДЕЛИ:", player.userData.model.position.y);
+console.log("МАСШТАБ МОДЕЛИ:", player.userData.model.scale.y);
+  console.log("ПОЗИЦИЯ ИГРОКА:", player.position.y);
+console.log("ПОЗИЦИЯ МОДЕЛИ:", player.userData.model.position.y);
+console.log("МАСШТАБ МОДЕЛИ:", player.userData.model.scale.y);
+
+  const feetCheck = new THREE.Box3().setFromObject(
+  player.userData.model
+);
+
+console.log("НИЗ МОДЕЛИ:", feetCheck.min.y);
+
+const heroBounds = new THREE.Box3().setFromObject(
+  player.userData.model
+);
+
+console.log("ВЫСОТА НОГ И ЗЕМЛИ:", {
+  feet: heroBounds.min.y,
+  ground: groundY,
+  difference: heroBounds.min.y - groundY
+});
+
+}
 
       if (!moving) {
         targetPlayerRotation = cameraAngle;
@@ -5449,6 +5834,7 @@ const moveDirectionY = inputY;
 // ===== СЕТЕВОЕ ПОЛОЖЕНИЕ СОБАКИ =====
 if (dog && dogNetworkReady && onlineRoom) {
   dog.position.lerp(dogNetworkTarget, 0.12);
+dog.position.y = getTerrainHeight(dog.position.x, dog.position.z);
 
   dogMoving = dogNetworkMoving;
  const rotationDiff = Math.atan2(
