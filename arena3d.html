@@ -1668,6 +1668,16 @@ onlineRoom.send(
     grassTexture.wrapS = THREE.RepeatWrapping;
     grassTexture.wrapT = THREE.RepeatWrapping;
     grassTexture.repeat.set(10, 10);
+    const sandTexture = textureLoader.load('./textures/Pesok.webp');
+    sandTexture.colorSpace = THREE.SRGBColorSpace;
+    sandTexture.wrapS = THREE.RepeatWrapping;
+    sandTexture.wrapT = THREE.RepeatWrapping;
+    sandTexture.repeat.set(5, 5);
+
+const sandMaterial = new THREE.MeshStandardMaterial({
+  map: sandTexture,
+  roughness: 1
+});
 
     const mat = (c, m = 0.05, r = .62) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
    const grass = new THREE.MeshStandardMaterial({
@@ -2112,9 +2122,12 @@ for (let i = 0; i < waterPositions.count; i++) {
 
 const forestPondWater = new THREE.Mesh(
   waterGeometry,
-  new THREE.MeshBasicMaterial({
+ new THREE.MeshBasicMaterial({
     map: forestPondTexture,
-    side: THREE.DoubleSide
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false
   })
 );
 
@@ -2127,6 +2140,42 @@ forestPondWater.position.set(
 );
 
 scene.add(forestPondWater);
+
+// ===== ПЕСЧАНОЕ ДНО ОЗЕРА =====
+const pondBottomGeometry = new THREE.CircleGeometry(1, 96);
+const bottomPositions = pondBottomGeometry.attributes.position;
+
+for (let i = 0; i < bottomPositions.count; i++) {
+  const x = bottomPositions.getX(i);
+  const y = bottomPositions.getY(i);
+
+  const worldX = forestPondX + x * 6.9;
+  const worldZ = forestPondZ - y * 4.7;
+
+  const terrainY = getTerrainHeight(worldX, worldZ);
+  const centerY = getTerrainHeight(forestPondX, forestPondZ);
+
+  bottomPositions.setZ(i, terrainY - centerY + 0.22);
+}
+
+pondBottomGeometry.computeVertexNormals();
+
+const pondBottom = new THREE.Mesh(
+  pondBottomGeometry,
+  sandMaterial
+);
+
+pondBottom.rotation.x = -Math.PI / 2;
+pondBottom.scale.set(8.2, 5.6, 1);
+pondBottom.position.set(
+  forestPondX,
+  getTerrainHeight(forestPondX, forestPondZ),
+  forestPondZ
+);
+
+pondBottom.renderOrder = 1;
+
+scene.add(pondBottom);
 
 // ===== РЯБЬ НА ЛЕСНОМ ОЗЕРЕ =====
 const pondRipples = [];
@@ -2204,13 +2253,9 @@ function createPondRipple() {
     sandGeometry.computeVertexNormals();
 
     const sandBank = new THREE.Mesh(
-      sandGeometry,
-      new THREE.MeshStandardMaterial({
-        color: 0xc2a16b,
-        roughness: 1,
-        side: THREE.DoubleSide
-      })
-    );
+  sandGeometry,
+  sandMaterial
+);
 
     sandBank.rotation.x = -Math.PI / 2;
     sandBank.scale.set(8.2, 5.6, 1);
@@ -2788,10 +2833,7 @@ grass.position.set(
     function finishForestTreeLoading() {
       if (forestTreeFilesLoaded !== FOREST_TREE_FILES.length) return;
 
-      console.log('Деревья загружены:', forestTreeModels.length);
-
       if (forestTreeModels.length === 0) {
-        console.error('Не удалось загрузить ни одной модели дерева!');
         return;
       }
 
@@ -2907,7 +2949,7 @@ for (const pos of extraTreePositions) {
       );
 
       if (derevo3) {
-        const pondTree = derevo3.clone(true);Ы
+        const pondTree = derevo3.clone(true);
 
        pondTree.position.set(58, 0, -48);
        pondTree.rotation.y = Math.PI / 2;
@@ -3045,11 +3087,9 @@ pondTree2.position.y =
     }
 
     bigRockLoader.load(BIG_ROCK_URL, prepareBigRock, undefined, error => {
-      console.error('ОШИБКА ПЕРВОЙ МОДЕЛИ КАМНЯ:', error);
     });
 
     bigRockLoader.load(BIG_ROCK_URL_2, prepareBigRock, undefined, error => {
-      console.error('ОШИБКА ВТОРОЙ МОДЕЛИ КАМНЯ:', error);
     });
 
     const SMALL_ROCK_URL = 'https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/be6e6749c52c4f9d9e74a80bfc3ffa1f.glb';
@@ -3192,7 +3232,6 @@ rock.position.set(
       }
 
     }, undefined, error => {
-      console.error('ОШИБКА ЗАГРУЗКИ КАМНЕЙ:', error);
     });
 
 
@@ -3521,12 +3560,26 @@ next.enabled = true;
       const scale = 0.95 / Math.max(size.y, 0.001);
 
       campfire.scale.setScalar(scale);
-      campfire.position.set(3, 0, 3);
 
-      const scaledBox = new THREE.Box3().setFromObject(campfire);
-      campfire.position.y -= scaledBox.min.y;
+const campfireX = 3;
+const campfireZ = 3;
 
-      campfire.rotation.y = Math.random() * Math.PI * 2;
+campfire.position.set(campfireX, 0, campfireZ);
+
+const scaledBox = new THREE.Box3().setFromObject(campfire);
+
+const groundCenter = getTerrainHeight(campfireX, campfireZ);
+const groundLeft = getTerrainHeight(campfireX - 1.5, campfireZ);
+const groundRight = getTerrainHeight(campfireX + 1.5, campfireZ);
+const groundBack = getTerrainHeight(campfireX, campfireZ - 1.5);
+const groundFront = getTerrainHeight(campfireX, campfireZ + 1.5);
+
+campfire.rotation.y = 0;
+campfire.rotation.z = Math.atan2(groundRight - groundLeft, 3);
+campfire.rotation.x = -Math.atan2(groundFront - groundBack, 3);
+
+const tiltedBox = new THREE.Box3().setFromObject(campfire);
+campfire.position.y = groundCenter - tiltedBox.min.y - 0.15;
 
       campfire.traverse(o => {
         if (o.isMesh) {
@@ -3570,9 +3623,9 @@ next.enabled = true;
       );
 
       const smokeTexture = createFireTexture(
-        'rgba(190,190,190,0.35)',
-        'rgba(100,100,100,0.2)'
-      );
+  'rgba(210,210,210,0.65)',
+  'rgba(115,115,115,0.4)'
+);
 
       for (let i = 0; i < 12; i++) {
         const material = new THREE.SpriteMaterial({
@@ -3615,7 +3668,7 @@ next.enabled = true;
         });
 
         const smoke = new THREE.Sprite(material);
-        smoke.scale.set(0.35, 0.45, 1);
+        smoke.scale.set(0.48, 0.65, 1);
         campfireFireGroup.add(smoke);
 
         campfireSmoke.push({
@@ -3625,7 +3678,6 @@ next.enabled = true;
         });
       }
     }, undefined, error => {
-      console.error('Ошибка загрузки костра:', error);
     });
 
     const botPalette = [[0xd94b3e, 0xffc44f], [0x8d55c7, 0x55d9df], [0x279b78, 0xf1ce50], [0xc47b28, 0xeeeeee]];
@@ -3921,27 +3973,9 @@ player.userData.currentAction = null;
 
       playAnimation(player, 'Idle', .15);
       const rootBone = player.userData.model.getObjectByName('root');
-
-console.log(
-  'ROOT ПОСЛЕ IDLE:',
-  rootBone ? rootBone.position.toArray() : 'root не найден'
-);
-
-const hipsBone = player.userData.model.getObjectByName('hips');
-
-console.log(
-  'HIPS ПОСЛЕ IDLE:',
-  hipsBone ? hipsBone.position.toArray() : 'hips не найден'
-);
-
+      const hipsBone = player.userData.model.getObjectByName('hips');
       const idleClip = modelClips.find(c => c.name === 'Idle');
 
-console.log(
-  'КАНАЛЫ IDLE:',
-  idleClip
-    ? idleClip.tracks.map(t => t.name).filter(n => /position|hips|root/i.test(n))
-    : 'Idle не найден'
-);
 
       // Мягкое расталкивание ботов друг от друга
       for (const a of bots) {
@@ -4004,7 +4038,7 @@ console.log(
       gltf.animations.forEach(clip => {
         dogAnimations[clip.name] = dogMixer.clipAction(clip);
       });
-      console.log('Анимации собаки:', gltf.animations.map(clip => clip.name));
+
       dogMixer.timeScale = 1.3;
       dogAnimations.Idle?.play();
 
@@ -5516,21 +5550,34 @@ for (const name of footNames) {
   if (bone) {
     const pos = new THREE.Vector3();
     bone.getWorldPosition(pos);
-    console.log("ВЫСОТА " + name + ":", pos.y);
   }
 }
 
   const testBounds = new THREE.Box3().setFromObject(
     player.userData.model
   );
-
-  console.log("НИЗ ПОСЛЕ АНИМАЦИИ:", testBounds.min.y);
 }
 
         // ===== ВЕТЕР В ЛЕСУ =====
         const windTime = clock.elapsedTime;
 
-        console.log("Деревьев качается:", swayingTrees.length);
+        // ===== ЛЁГКОЕ ДВИЖЕНИЕ ПОВЕРХНОСТИ ОЗЕРА =====
+const waterPositions = waterGeometry.attributes.position;
+
+for (let i = 0; i < waterPositions.count; i++) {
+  const x = waterPositions.getX(i);
+  const y = waterPositions.getY(i);
+
+  const wave =
+    Math.sin(x * 3 + y * 1.7 + windTime * 1.5) * 0.035 +
+    Math.cos(y * 4 + windTime * 1.2) * 0.018;
+
+  waterPositions.setZ(i, wave);
+}
+
+waterPositions.needsUpdate = true;
+waterGeometry.computeVertexNormals();
+
         // ===== КАЧАНИЕ ДЕРЕВЬЕВ DEREVO3 НА ВЕТРУ =====
 for (let i = 0; i < swayingTrees.length; i++) {
   const tree = swayingTrees[i];
@@ -5610,11 +5657,11 @@ for (let i = pondRipples.length - 1; i >= 0; i--) {
 
           item.object.position.set(
             Math.sin(windTime * 0.5 + item.phase) * 0.22,
-            0.45 + t * 1.7,
+            0.45 + t * 3.2,
             Math.cos(windTime * 0.4 + item.phase) * 0.18
           );
 
-          item.object.material.opacity = Math.sin(t * Math.PI) * 0.42;
+          item.object.material.opacity = Math.sin(t * Math.PI) * 0.7;
 
           const smokeSize = 0.3 + t * 0.85;
           item.object.scale.set(smokeSize, smokeSize * 1.2, 1);
@@ -5794,28 +5841,14 @@ const groundY = groundCheck.length > 0
 
   player.position.y = targetY - 0.17;
   player.userData.model.updateMatrixWorld(true);
-  console.log("ПОЗИЦИЯ ИГРОКА:", player.position.y);
-console.log("ПОЗИЦИЯ МОДЕЛИ:", player.userData.model.position.y);
-console.log("МАСШТАБ МОДЕЛИ:", player.userData.model.scale.y);
-  console.log("ПОЗИЦИЯ ИГРОКА:", player.position.y);
-console.log("ПОЗИЦИЯ МОДЕЛИ:", player.userData.model.position.y);
-console.log("МАСШТАБ МОДЕЛИ:", player.userData.model.scale.y);
-
   const feetCheck = new THREE.Box3().setFromObject(
   player.userData.model
 );
 
-console.log("НИЗ МОДЕЛИ:", feetCheck.min.y);
 
 const heroBounds = new THREE.Box3().setFromObject(
   player.userData.model
 );
-
-console.log("ВЫСОТА НОГ И ЗЕМЛИ:", {
-  feet: heroBounds.min.y,
-  ground: groundY,
-  difference: heroBounds.min.y - groundY
-});
 
 }
 
@@ -5860,13 +5893,6 @@ if (dog) {
     animations &&
     dog.userData.currentAnimation !== nextAnimation
   ) {
-
-  console.log("🐕 DOG ANIMATION:", {
-  nextAnimation,
-  moving: dogMoving,
-  catchingUp: dogIsCatchingUp,
-  available: Object.keys(animations)
-});
 
     Object.values(animations).forEach(action => action.fadeOut(0.7));
 
