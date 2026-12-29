@@ -880,7 +880,12 @@ touch-action: manipulation;
     import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
     import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
-    const MODEL_URL = 'https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/knight-model.glb';
+    const MODEL_URL = './models/Geroy.glb';
+    const SWORD_URL = './models/swords.glb';
+    let swordTemplate = null;
+    const SHIELD_URL = './models/shields.glb';
+    let shieldTemplate = null;
+
     // ===== ARENA ONLINE: подключение к серверу =====
     const onlineClient = new Colyseus.Client("http://localhost:2567");
 
@@ -927,9 +932,10 @@ for (let i = 0; i < 21; i++) {
         isAdmin = false;
 
         // ===== ОТПРАВКА КАМНЕЙ ДЛЯ СОБАКИ =====
+        console.log("🐕 Размер сообщения:", JSON.stringify(obstacles.filter(o => o.radius <= 1.2)).length);
 onlineRoom.send(
   "dogObstacles",
-  obstacles.filter(o => o.radius === 0.20)
+  obstacles.filter(o => o.radius <= 1.2)
 );
 
         // ===== УВЕДОМЛЕНИЯ ДЛЯ ВСЕХ ИГРОКОВ =====
@@ -1022,16 +1028,25 @@ onlineRoom.send(
           state.players.forEach((remoteData, sessionId) => {
 
             if (sessionId === onlineRoom.sessionId) {
-              if (typeof remoteData.hp === 'number') {
-                health = remoteData.hp;
-                hud();
+  if (isRespawning) {
+    if (typeof remoteData.hp === 'number' && remoteData.hp > 0) {
+      isRespawning = false;
+      health = remoteData.hp;
+      hud();
+    }
+    return;
+  }
 
-                if (health <= 0 && !gameOver) {
-                  endGame();
-                }
-              }
-              return;
-            }
+  if (typeof remoteData.hp === 'number') {
+    health = remoteData.hp;
+    hud();
+
+    if (health <= 0 && !gameOver) {
+      endGame();
+    }
+  }
+  return;
+}
 
             let entry = remotePlayers.get(sessionId);
 
@@ -1181,6 +1196,12 @@ onlineRoom.send(
         onlineRoom.onMessage("dogTamedChanged", (data) => {
   dogTamed = data.tamed;
   dogOwnerSessionId = data.ownerSessionId;
+
+  if (data.tamed) {
+    say("🐕 Собака приручена! Теперь она твой друг!");
+  } else {
+    say("🐕 Собака больше никому не принадлежит.");
+  }
 });
 
         onlineRoom.onMessage("playerHit", ({ sessionId }) => {
@@ -1674,6 +1695,19 @@ onlineRoom.send(
     sandTexture.wrapT = THREE.RepeatWrapping;
     sandTexture.repeat.set(5, 5);
 
+    // ТЕКСТУРА ВЛАЖНОГО ПЕСКА
+    const wetSandTexture = textureLoader.load('./textures/Mokr_pesok.webp');
+wetSandTexture.colorSpace = THREE.SRGBColorSpace;
+wetSandTexture.wrapS = THREE.RepeatWrapping;
+wetSandTexture.wrapT = THREE.RepeatWrapping;
+wetSandTexture.repeat.set(3, 3);
+
+const wetSandMaterial = new THREE.MeshStandardMaterial({
+  map: wetSandTexture,
+  color: 0xffffff,
+  roughness: 1
+});
+
 const sandMaterial = new THREE.MeshStandardMaterial({
   map: sandTexture,
   roughness: 1
@@ -1947,7 +1981,7 @@ scene.add(floor);
       });
     }
 
-    const forestTrailSegments = 240;
+    const forestTrailSegments = 480;
     const forestTrailPositions = [];
     const forestTrailUvs = [];
     const forestTrailIndices = [];
@@ -2109,8 +2143,8 @@ for (let i = 0; i < waterPositions.count; i++) {
   const x = waterPositions.getX(i);
   const y = waterPositions.getY(i);
 
-  const worldX = forestPondX + x * 6.9;
-  const worldZ = forestPondZ - y * 4.7;
+  const worldX = forestPondX + x * 8.2;
+  const worldZ = forestPondZ - y * 5.6;
 
   const terrainY = getTerrainHeight(worldX, worldZ);
 
@@ -2132,7 +2166,7 @@ const forestPondWater = new THREE.Mesh(
 );
 
 forestPondWater.rotation.x = -Math.PI / 2;
-forestPondWater.scale.set(6.9, 4.7, 1);
+forestPondWater.scale.set(8.2, 5.6, 1);
 forestPondWater.position.set(
   forestPondX,
   getTerrainHeight(forestPondX, forestPondZ) + 0.28,
@@ -2155,7 +2189,13 @@ for (let i = 0; i < bottomPositions.count; i++) {
   const terrainY = getTerrainHeight(worldX, worldZ);
   const centerY = getTerrainHeight(forestPondX, forestPondZ);
 
-  bottomPositions.setZ(i, terrainY - centerY + 0.22);
+  const bowlDepth = 0.65;
+const bowlShape = Math.pow(1 - Math.min(x * x + y * y, 1), 1.5);
+
+bottomPositions.setZ(
+  i,
+  terrainY - centerY + 0.05 - bowlDepth * bowlShape
+);
 }
 
 pondBottomGeometry.computeVertexNormals();
@@ -2166,7 +2206,7 @@ const pondBottom = new THREE.Mesh(
 );
 
 pondBottom.rotation.x = -Math.PI / 2;
-pondBottom.scale.set(8.2, 5.6, 1);
+pondBottom.scale.set(8.5, 5.8, 1);
 pondBottom.position.set(
   forestPondX,
   getTerrainHeight(forestPondX, forestPondZ),
@@ -2214,7 +2254,7 @@ function createPondRipple() {
 }
 
     // ===== НЕРОВНЫЙ ПЕСЧАНЫЙ БЕРЕГ =====
-    const sandGeometry = new THREE.RingGeometry(0.82, 1.18, 96, 8);
+    const sandGeometry = new THREE.RingGeometry(0.72, 1.18, 96, 8);
 
     // Создаём неровности по краям
     const sandPositions = sandGeometry.attributes.position;
@@ -2268,7 +2308,7 @@ function createPondRipple() {
     scene.add(sandBank);
 
     // ===== ВЛАЖНЫЙ ПЕСОК У КРОМКИ ВОДЫ =====
-const wetSandGeometry = new THREE.RingGeometry(0.82, 0.85, 96, 8);
+const wetSandGeometry = new THREE.RingGeometry(0.05, 1.00, 96, 8);
 const wetSandPositions = wetSandGeometry.attributes.position;
 
 for (let i = 0; i < wetSandPositions.count; i++) {
@@ -2279,11 +2319,11 @@ for (let i = 0; i < wetSandPositions.count; i++) {
   const radius = Math.sqrt(x * x + y * y);
 
   const wave =
-    Math.sin(angle * 5) * 0.045 +
-    Math.sin(angle * 9 + 1.5) * 0.025 +
-    Math.sin(angle * 17) * 0.012;
+  Math.sin(angle * 5) * 0.025 +
+  Math.sin(angle * 9 + 1.5) * 0.015 +
+  Math.sin(angle * 15) * 0.008;
 
-  const newRadius = radius + wave * (radius > 1 ? 1 : 0.6);
+const newRadius = radius + wave;
 
   const localX = Math.cos(angle) * newRadius;
   const localY = Math.sin(angle) * newRadius;
@@ -2304,11 +2344,7 @@ for (let i = 0; i < wetSandPositions.count; i++) {
 
 const wetSand = new THREE.Mesh(
   wetSandGeometry,
-  new THREE.MeshStandardMaterial({
-    color: 0x9b825f,
-    roughness: 1,
-    side: THREE.DoubleSide
-  })
+  wetSandMaterial
 );
 
 wetSand.rotation.x = -Math.PI / 2;
@@ -2522,6 +2558,12 @@ grass.position.set(
                 scene.add(tree);
         forestTreeInstances.push(tree);
         swayingTrees.push(tree);
+        obstacles.push({
+  x: tree.position.x,
+  z: tree.position.z,
+  radius: 0.65
+});
+        
       }
 
       populateForestGrass();
@@ -2897,6 +2939,7 @@ tree.position.set(treeX, 0, treeZ);
 const treeBounds = new THREE.Box3().setFromObject(tree);
 
 tree.position.y = getTerrainHeight(treeX, treeZ) - treeBounds.min.y;
+tree.updateMatrixWorld(true);
 
 tree.rotation.y = forestRandom() * Math.PI * 2;
 
@@ -2910,6 +2953,11 @@ tree.rotation.y = forestRandom() * Math.PI * 2;
         scene.add(tree);
         forestTreeInstances.push(tree);
         swayingTrees.push(tree);
+        obstacles.push({
+  x: tree.position.x,
+  z: tree.position.z,
+  radius: 0.65
+});
       }
 
       // ===== 6 ДЕРЕВЬЕВ НА ПУСТОМ УЧАСТКЕ =====
@@ -2935,12 +2983,18 @@ for (const pos of extraTreePositions) {
 
   const bounds = new THREE.Box3().setFromObject(tree);
   tree.position.y = getTerrainHeight(pos.x, pos.z) - bounds.min.y;
+  tree.updateMatrixWorld(true);
 
   tree.rotation.y = pos.rotation;
 
   scene.add(tree);
   forestTreeInstances.push(tree);
   swayingTrees.push(tree);
+  obstacles.push({
+  x: tree.position.x,
+  z: tree.position.z,
+  radius: 0.65
+});
 }
 
       // Отдельное дерево Derevo3 возле пруда
@@ -3162,14 +3216,14 @@ const rockRandom = () => {
         if (!safePosition) continue;
 
         const rock = rockTemplate.clone(true);
-        const cartoonColors = [
-          0xd8c6a5,
-          0xe2d1b5,
-          0xb9c9cf,
-          0xc5b8d8,
-          0xd4d0bd,
-          0xaebfc0
-        ];
+       const cartoonColors = [
+  0x9f8968,
+  0xaa9679,
+  0x71868d,
+  0x827596,
+  0x999584,
+  0x71898a
+];
 
         const rockColor = cartoonColors[
           Math.floor(rockRandom() * cartoonColors.length)
@@ -3220,16 +3274,16 @@ rock.position.set(
         obstacles.push({
           x: rock.position.x,
           z: rock.position.z,
-          radius: 0.20
+          radius: 0.45
         });
       }
 
       if (onlineRoom) {
-        onlineRoom.send(
-          "dogObstacles",
-          obstacles.filter(o => o.radius === 0.20)
-        );
-      }
+  onlineRoom.send(
+    "dogObstacles",
+    obstacles.filter(o => o.radius <= 1.2)
+  );
+}
 
     }, undefined, error => {
     });
@@ -3279,6 +3333,7 @@ function rockRandom() {
 
     function prepareModel(source) {
       const model = SkeletonUtils.clone(source);
+
       model.traverse(o => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
@@ -3288,6 +3343,7 @@ function rockRandom() {
       model.scale.setScalar(scale);
       const scaledBounds = new THREE.Box3().setFromObject(model);
       model.position.y -= scaledBounds.min.y;
+      model.position.y -= 0.05;
       // Разворачиваем модель лицом по направлению движения
       model.rotation.y = 0;
       // Большинство игровых GLB смотрят вдоль -Z; поворот оставлен нулевым,
@@ -3303,6 +3359,8 @@ function rockRandom() {
         model = makeFallbackHero(color, accent);
       }
       const holder = new THREE.Group();
+      model.scale.setScalar(1.0);
+
       holder.add(model);
       holder.userData = { mixer: null, actions: {}, currentAction: null, model, alive: true };
       if (modelTemplate && modelClips.length) {
@@ -3917,7 +3975,119 @@ segment.position.set(
       const oldPlayer = player.children[0];
       player.remove(oldPlayer);
       const realPlayer = prepareModel(modelTemplate);
+realPlayer.scale.setScalar(1);
 player.add(realPlayer);
+loader.load(SWORD_URL, gltf => {
+  swordTemplate = gltf.scene;
+gltf.scene.traverse(obj => {
+  if (obj.isMesh) {
+    obj.geometry.computeBoundingBox();
+
+    const size = new THREE.Vector3();
+    obj.geometry.boundingBox.getSize(size);
+
+    console.log(
+      'МЕЧ:', obj.name,
+      'ШИРИНА:', size.x.toFixed(3),
+      'ВЫСОТА:', size.y.toFixed(3),
+      'ГЛУБИНА:', size.z.toFixed(3)
+    );
+  }
+});
+
+  const rightHand = realPlayer.getObjectByName('handslotr');
+  const oneHandedSword = gltf.scene.getObjectByName('1H_Sword');
+
+  if (rightHand && oneHandedSword) {
+  const sword = SkeletonUtils.clone(oneHandedSword);
+
+  sword.position.set(0, 0, 0);
+  sword.rotation.set(0, 0, 0);
+  sword.scale.setScalar(1);
+
+  rightHand.add(sword);
+  player.userData.sword = sword;
+
+  console.log('⚔️ Одноручный меч прикреплён!');
+} else {
+  console.error('Не найдена рука или 1H_Sword!');
+}
+
+const leftHand = realPlayer.getObjectByName('handslotl');
+const offhandSource = gltf.scene.getObjectByName('1H_Sword_Offhand');
+
+if (leftHand && offhandSource) {
+  const offhandSword = SkeletonUtils.clone(offhandSource);
+
+  offhandSword.position.set(0, 0, 0);
+  offhandSword.rotation.set(0, 0, 0);
+  offhandSword.scale.setScalar(1);
+
+  leftHand.add(offhandSword);
+  player.userData.offhandSword = offhandSword;
+
+  console.log('⚔️ Второй меч прикреплён к левой руке!');
+} else {
+  console.error('Не найдена левая рука или 1H_Sword_Offhand!');
+}
+}, undefined, error => {
+  console.error('Ошибка загрузки меча:', error);
+});
+loader.load(SHIELD_URL, gltf => {
+  shieldTemplate = gltf.scene;
+  gltf.scene.traverse(obj => {
+  console.log(
+    'ОБЪЕКТ ЩИТА:',
+    obj.name,
+    obj.type,
+    'ПОЗИЦИЯ:',
+    obj.position
+  );
+});
+
+gltf.scene.traverse(obj => {
+  if (obj.isMesh) {
+    console.log(
+      'МЕШ ЩИТА:',
+      obj.name,
+      'РОДИТЕЛЬ:',
+      obj.parent?.name
+    );
+  }
+});
+
+const shieldNames = [
+  'Badge_Shield'
+];
+
+shieldNames.forEach((name, index) => {
+  const source = shieldTemplate.getObjectByName(name);
+
+  if (!source) {
+    console.error('Не найден щит:', name);
+    return;
+  }
+
+  const shield = SkeletonUtils.clone(source);
+
+  shield.rotation.set(0, 0, 0);
+  shield.scale.setScalar(1,0);
+
+  const leftHand = realPlayer.getObjectByName('handslotl');
+
+if (leftHand) {
+  leftHand.add(shield);
+} else {
+  console.error('Не найдена левая рука!');
+}
+
+  console.log('Показан щит:', name);
+});
+
+}, undefined, error => {
+  console.error('Ошибка загрузки щита:', error);
+});
+
       const playerMixer = new THREE.AnimationMixer(realPlayer);
 player.userData.model = realPlayer;
 player.userData.mixer = playerMixer;
@@ -4003,7 +4173,8 @@ player.userData.currentAction = null;
         const old = b.mesh.children[0];
         b.mesh.remove(old);
         const real = prepareModel(modelTemplate);
-        b.mesh.add(real);
+real.scale.setScalar(0.8);
+b.mesh.add(real);
         const mixer = new THREE.AnimationMixer(real); b.mesh.userData.model = real; b.mesh.userData.mixer = mixer; mixers.push(mixer);
         b.mesh.userData.actions = {};
         for (const clip of modelClips) b.mesh.userData.actions[clip.name] = mixer.clipAction(clip);
@@ -4994,10 +5165,12 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
         currentComboStep === 3 ? 'attack3' :
           currentComboStep === 2 ? 'attack2' : 'attack1';
 
+      const layerActions = player.userData?.layerActions || {};
+
       const selectedAttackAnimation =
-        player.userData.layerActions[attackAnimationKey]
-          ? attackAnimationKey
-          : 'attackUpper';
+      layerActions[attackAnimationKey]
+      ? attackAnimationKey
+      : 'attackUpper';
 
       playLayerAnimation(
         player,
@@ -5404,6 +5577,9 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
     function stopMusic() { musicOn = false; clearTimeout(musicTimer); musicButton.textContent = '♫ ВКЛ'; musicButton.style.background = '#142437e8'; }
     musicButton.addEventListener('pointerdown', e => { e.preventDefault(); if (musicOn) stopMusic(); else startMusic(); });
 
+    let restartButtonTimer = null;
+    let isRespawning = false;
+
     function endGame() {
       if (gameOver) return;
 
@@ -5413,14 +5589,26 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
 
       say('ТЫ ПОГИБ!', 0);
 
-      setTimeout(() => {
-        restartButton.style.display = 'block';
-      }, 3500);
+      restartButtonTimer = setTimeout(() => {
+  if (gameOver) {
+    restartButton.style.display = 'block';
+  }
+}, 3500);
     }
     function restart() {
+
+      isRespawning = true;
+
       if (onlineConnected && onlineRoom) {
         onlineRoom.send("respawn");
       }
+
+      if (restartButtonTimer) {
+  clearTimeout(restartButtonTimer);
+  restartButtonTimer = null;
+}
+
+restartButton.style.display = 'none';
 
       health = maxHealth; score = 0; gameOver = false; attackCooldown = 0; attackTimer = 0; comboStep = 0; comboTimer = 0;
       player.position.set(0, 0, 3); player.rotation.set(0, 0, 0); playAnimation(player, 'Idle', .1);
@@ -5477,11 +5665,85 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
       dogActionButton.addEventListener('click', toggleDogTamed);
     }
 
-    function animate() {
-      requestAnimationFrame(animate);
-      let dogMoving = false;
-      const rawDt = clock.getDelta();
-      const dt = gamePaused ? 0 : Math.min(rawDt, .04);
+// ===== ПЫЛЬ ИЗ-ПОД НОГ ПРИ БЕГЕ ПО ДОРОЖКЕ =====
+const runningDust = [];
+
+function createRunningDust(position) {
+  const particleCount = 7;
+
+  for (let i = 0; i < particleCount; i++) {
+    const geometry = new THREE.SphereGeometry(
+      0.045 + Math.random() * 0.07,
+      6,
+      5
+    );
+
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xb9a58a,
+      transparent: true,
+      opacity: 0.3 + Math.random() * 0.15,
+      depthWrite: false
+    });
+
+    const particle = new THREE.Mesh(geometry, material);
+
+    particle.position.set(
+      position.x + (Math.random() - 0.5) * 0.18,
+      position.y + 0.04 + Math.random() * 0.08,
+      position.z + (Math.random() - 0.5) * 0.18
+    );
+
+    scene.add(particle);
+
+    runningDust.push({
+      mesh: particle,
+      life: 0,
+      duration: 0.45 + Math.random() * 0.3,
+      vx: (Math.random() - 0.5) * 0.7,
+      vy: 0.25 + Math.random() * 0.5,
+      vz: (Math.random() - 0.5) * 0.7,
+      startOpacity: particle.material.opacity,
+      startScale: particle.scale.x
+    });
+  }
+}
+
+   function animate() {
+  requestAnimationFrame(animate);
+
+  const rawDt = clock.getDelta();
+  const dt = gamePaused ? 0 : Math.min(rawDt, .04);
+
+  // ===== АНИМАЦИЯ НАСТОЯЩЕЙ ПЫЛИ =====
+for (let i = runningDust.length - 1; i >= 0; i--) {
+  const dust = runningDust[i];
+
+  dust.life += dt;
+  const progress = Math.min(dust.life / dust.duration, 1);
+
+  dust.mesh.position.x += dust.vx * dt;
+  dust.mesh.position.y += dust.vy * dt;
+  dust.mesh.position.z += dust.vz * dt;
+
+  dust.vx *= 0.97;
+  dust.vz *= 0.97;
+  dust.vy *= 0.98;
+
+  const scale = dust.startScale * (1 + progress * 2.5);
+  dust.mesh.scale.setScalar(scale);
+
+  dust.mesh.material.opacity =
+    dust.startOpacity * (1 - progress) * (1 - progress);
+
+  if (progress >= 1) {
+    scene.remove(dust.mesh);
+    dust.mesh.geometry.dispose();
+    dust.mesh.material.dispose();
+    runningDust.splice(i, 1);
+  }
+}
+
+  let dogMoving = false;
       if (dogActionButton && dog && player) {
   const distance = Math.hypot(
     player.position.x - dog.position.x,
@@ -5739,6 +6001,11 @@ for (let i = pondRipples.length - 1; i >= 0; i--) {
       inputY = worldZ;
 
       moving = Math.hypot(inputX, inputY) > .08;
+      if (gameOver) {
+  inputX = 0;
+  inputY = 0;
+  moving = false;
+}
 
       // Направление движения героя
 const moveDirectionX = inputX;
@@ -5758,7 +6025,7 @@ const moveDirectionY = inputY;
         let canMoveZ = true;
 
         // Камни не блокируют героя, когда он находится в воздухе
-        if (player.position.y < 0.8) {
+        if (!(isAdmin && godMode)) {
           for (const obstacle of obstacles) {
             const dx = nextX - obstacle.x;
             const dz = player.position.z - obstacle.z;
@@ -5823,10 +6090,13 @@ if (!(isAdmin && godMode)) {
 );
 
 const groundCheck = checkRay.intersectObject(floor);
+const trailCheck = checkRay.intersectObject(forestTrail);
 
-const groundY = groundCheck.length > 0
-  ? groundCheck[0].point.y
-  : getTerrainHeight(player.position.x, player.position.z);
+const groundY = trailCheck.length > 0
+  ? trailCheck[0].point.y
+  : groundCheck.length > 0
+    ? groundCheck[0].point.y
+    : getTerrainHeight(player.position.x, player.position.z);
 
   const pondX = 48;
   const pondZ = -48;
@@ -5901,7 +6171,7 @@ if (dog) {
     if (action) {
       action.reset();
      action.setEffectiveTimeScale(
-  nextAnimation === 'Run' ? 0.9 :
+  nextAnimation === 'Run' ? 1.4 :
   nextAnimation === 'Walk' ? 1.3 : 1
 );
       action.fadeIn(0.7).play();
@@ -5980,7 +6250,10 @@ if (dog) {
       }
 
       // Обычные анимации
-      if (playerHitUntil && performance.now() < playerHitUntil) {
+if (gameOver) {
+
+  // Не переключаем анимацию после смерти
+      } else if (playerHitUntil && performance.now() < playerHitUntil) {
 
         // Не перебиваем анимацию получения удара
       } else {
@@ -5999,6 +6272,57 @@ if (moving && (keyboard.shift || mobileRunning) && playerState !== 'Run') {
 }
       }
     }
+
+// ===== ПЫЛЬ ПРИ КАСАНИИ НОГ ДОРОЖКИ =====
+if (playerState === 'Run' && moving && !(isAdmin && godMode)) {
+  const model = player.userData.model;
+
+  if (model) {
+    for (const name of ['footl', 'footr']) {
+      const foot = model.getObjectByName(name);
+      if (!foot) continue;
+
+      const pos = new THREE.Vector3();
+      foot.getWorldPosition(pos);
+
+      const ray = new THREE.Raycaster(
+        new THREE.Vector3(pos.x, pos.y + 0.4, pos.z),
+        new THREE.Vector3(0, -1, 0)
+      );
+
+      const hit = ray.intersectObject(forestTrail);
+
+      if (hit.length > 0) {
+        const distance = pos.y - hit[0].point.y;
+
+        console.log(name, 'высота стопы:', distance.toFixed(3));
+
+        const data = player.userData;
+
+        if (!data.footDust) data.footDust = {};
+        if (!data.footDust[name]) {
+          data.footDust[name] = { previous: distance, cooldown: 0 };
+        }
+
+        const state = data.footDust[name];
+        state.cooldown = Math.max(0, state.cooldown - dt);
+
+        if (
+        distance <= 0.27 &&
+        state.cooldown <= 0
+        ) {
+          createRunningDust(hit[0].point.clone());
+
+          console.log('ПЫЛЬ СОЗДАНА', name);
+
+          state.cooldown = 0.37;
+        }
+
+        state.previous = distance;
+      }
+    }
+  }
+}
 
     // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
     if (healCooldown <= 0 && health < 100 && Math.hypot(player.position.x + 6, player.position.z) < 1.45) {
