@@ -1697,58 +1697,67 @@ function createAsterionHouse(THREE) {
     box(12, 0.35, 0.3, wood, 0, 1.2, z);
   }
 
-  // ЕДИНЫЙ КОМПЛЕКТ ОКНА С КРЕСТОВИНОЙ
+    // ===== ОКНА С ДЕРЕВЯННЫМИ КРЕСТОВИНАМИ =====
   function frontWindow(x, z, side = 'front') {
     const front = side === 'front' || side === 'back';
 
-    const frame = front
-      ? [1.8, 2, 0.25]
-      : [0.25, 2, 1.8];
+    const outward = side === 'front' ? -1 :
+                    side === 'back' ? 1 :
+                    side === 'left' ? -1 : 1;
 
-    const pane = front
-      ? [1.35, 1.55, 0.08]
-      : [0.08, 1.55, 1.35];
+    const frameX = front ? x : x + outward * 0.13;
+    const frameZ = front ? z + outward * 0.13 : z;
 
-    const frameZ = side === 'front' ? z - 0.13 :
-                   side === 'back' ? z + 0.13 : z;
+    const glassX = front ? x : x + outward * 0.24;
+    const glassZ = front ? z + outward * 0.24 : z;
 
-    const glassZ = side === 'front' ? z - 0.25 :
-                   side === 'back' ? z + 0.25 : z;
-
-    const frameX = side === 'left' ? x - 0.13 :
-                   side === 'right' ? x + 0.13 : x;
-
-    const glassX = side === 'left' ? x - 0.25 :
-                   side === 'right' ? x + 0.25 : x;
-
-    box(...frame, darkWood, frameX, 4, frameZ);
-    box(...pane, glass, glassX, 4, glassZ);
-
-        // Крестовина окна — вертикальная перекладина
+    // Рама
     box(
-      front ? 0.14 : 0.2,
-      1.65,
-      front ? 0.2 : 0.14,
-      wood,
-      x, 4, z
+      front ? 1.8 : 0.25,
+      2,
+      front ? 0.25 : 1.8,
+      darkWood,
+      frameX, 4, frameZ
     );
 
-    // Крестовина окна — горизонтальная перекладина
+    // Стекло
     box(
-      front ? 1.5 : 0.14,
-      0.14,
-      front ? 0.2 : 1.5,
-      wood,
-      x, 4, z
-      );
+      front ? 1.35 : 0.08,
+      1.55,
+      front ? 0.08 : 1.35,
+      glass,
+      glassX, 4, glassZ
+    );
 
-    // Верхняя и нижняя оконные планки
+    // Вертикальная перекладина
+    box(
+      front ? 0.14 : 0.14,
+      1.65,
+      front ? 0.28 : 0.14,
+      wood,
+      front ? x : x + outward * 0.31,
+      4,
+      front ? z + outward * 0.31 : z
+    );
+
+    // Горизонтальная перекладина
+    box(
+      front ? 1.5 : 0.28,
+      0.14,
+      front ? 0.28 : 1.5,
+      wood,
+      front ? x : x + outward * 0.31,
+      4,
+      front ? z + outward * 0.31 : z
+    );
+
+    // Верхняя и нижняя планки
     if (front) {
-      box(1.95, 0.18, 0.35, wood, x, 5.05, frameZ);
-      box(1.95, 0.18, 0.35, wood, x, 2.95, frameZ);
+      box(1.95, 0.18, 0.3, wood, x, 5.05, frameZ);
+      box(1.95, 0.18, 0.3, wood, x, 2.95, frameZ);
     } else {
-      box(0.35, 0.18, 1.95, wood, frameX, 5.05, z);
-      box(0.35, 0.18, 1.95, wood, frameX, 2.95, z);
+      box(0.3, 0.18, 1.95, wood, frameX, 5.05, z);
+      box(0.3, 0.18, 1.95, wood, frameX, 2.95, z);
     }
   }
 
