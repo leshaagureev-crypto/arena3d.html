@@ -527,71 +527,28 @@ material.onBeforeCompile = (shader) => {
      uniform sampler2D sandMap;`
   );
 
-    shader.fragmentShader = shader.fragmentShader.replace(
-  '#include <clipping_planes_fragment>',
-  `#include <clipping_planes_fragment>
+      shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <clipping_planes_fragment>',
+    `#include <clipping_planes_fragment>
 
-   vec2 forestOffset =
-     vAsterionWorldXZ - vec2(-3200.0, 2800.0);
+     vec2 forestOffset =
+       vAsterionWorldXZ - vec2(-3200.0, 2800.0);
 
-   float forestDistance = length(forestOffset);
-   float forestAngle = atan(forestOffset.y, forestOffset.x);
+     float forestDistance = length(forestOffset);
+     float forestAngle = atan(forestOffset.y, forestOffset.x);
 
-   float forestWave =
-     sin(forestAngle * 5.0 + 0.7) * 3.0 +
-     sin(forestAngle * 9.0 + 1.8) * 1.6 +
-     sin(forestAngle * 15.0 + 0.4) * 0.8;
+     float forestWave =
+       sin(forestAngle * 5.0 + 0.7) * 3.0 +
+       sin(forestAngle * 9.0 + 1.8) * 1.6 +
+       sin(forestAngle * 15.0 + 0.4) * 0.8;
 
-   float forestCutRadius = 115.0 + forestWave;
+     float forestCutRadius = 115.0 + forestWave;
 
-   if (forestDistance < forestCutRadius) {
-     discard;
-   }
-  `
-);
-        `#include <clipping_planes_fragment>
-
-   vec2 forestOffset =
-     vAsterionWorldXZ - vec2(-3200.0, 2800.0);
-
-   float forestDistance = length(forestOffset);
-   float forestAngle = atan(forestOffset.y, forestOffset.x);
-
-   float forestWave =
-     sin(forestAngle * 5.0 + 0.7) * 3.0 +
-     sin(forestAngle * 9.0 + 1.8) * 1.6 +
-     sin(forestAngle * 15.0 + 0.4) * 0.8;
-
-   float forestCutRadius = 115.0 + forestWave;
      if (forestDistance < forestCutRadius) {
-     discard;
-   }
-  `
-);
-
-   if (forestDistance < forestCutRadius) {
-     discard;
-   }
-  `
-);
-      `#include <clipping_planes_fragment>
-
-       vec2 forestOffset =
-         vAsterionWorldXZ - vec2(-3200.0, 2800.0);
-
-       float forestDistance = length(forestOffset);
-       float forestAngle = atan(forestOffset.y, forestOffset.x);
-
-       float forestWave =
-         sin(forestAngle * 5.0 + 0.7) * 3.0 +
-         sin(forestAngle * 9.0 + 1.8) * 1.6 +
-         sin(forestAngle * 15.0 + 0.4) * 0.8;
-
-       float forestCutRadius = 115.0 + forestWave;
-if (forestDistance < forestCutRadius) { discard; }
-
-      `
-    );
+       discard;
+     }
+    `
+  );
   };
 
   // ===== ГРУППА СЕКТОРОВ =====
