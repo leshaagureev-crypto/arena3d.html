@@ -1388,7 +1388,7 @@ onlineRoom.send(
       }
 
       localStorage.setItem('heroNickname', nickname);
-      connectToArenaOnline();
+      // Одиночный режим — без подключения к Arena Online
       gameStarted = true;
       mainMenu.style.display = 'none';
     });
