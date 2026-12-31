@@ -1871,9 +1871,9 @@ function createAsterionHouse(THREE) {
     depthWrite: false
   });
 
-  const smokeGeometry = new THREE.SphereGeometry(0.35, 8, 8);
+  const smokeGeometry = new THREE.SphereGeometry(0.5, 12, 12);
 
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 14; i++) {
     const smoke = new THREE.Mesh(
       smokeGeometry,
       smokeMaterial.clone()
@@ -6246,7 +6246,7 @@ for (let i = runningDust.length - 1; i >= 0; i--) {
       particle.mesh.scale.setScalar(0.35 + progress * 0.8);
 
       particle.mesh.material.opacity =
-        0.3 * (1 - progress);
+        0.65 * (1 - progress);
     }
   }
 
