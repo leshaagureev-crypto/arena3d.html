@@ -1860,6 +1860,52 @@ function createAsterionHouse(THREE) {
 
   box(3.7, 0.15, 0.15, darkWood, -3.6, 1.6, -7.8);
 
+
+  // ===== ДЫМ ИЗ ДЫМОХОДА =====
+  const smokeParticles = [];
+
+  const smokeMaterial = new THREE.MeshBasicMaterial({
+    color: 0xb9b9b9,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false
+  });
+
+  const smokeGeometry = new THREE.SphereGeometry(0.35, 8, 8);
+
+  for (let i = 0; i < 8; i++) {
+    const smoke = new THREE.Mesh(
+      smokeGeometry,
+      smokeMaterial.clone()
+    );
+
+    const duration = 3.5 + Math.random() * 1.5;
+    const life = Math.random() * duration;
+
+    smoke.position.set(
+      3.5 + (Math.random() - 0.5) * 0.4,
+      11 + life * 0.65,
+      2.5 + (Math.random() - 0.5) * 0.4
+    );
+
+    smoke.scale.setScalar(0.5 + life * 0.15);
+
+    house.add(smoke);
+
+    smokeParticles.push({
+      mesh: smoke,
+      life,
+      duration,
+      startX: smoke.position.x,
+      startZ: smoke.position.z,
+      driftX: (Math.random() - 0.5) * 0.3,
+      driftZ: (Math.random() - 0.5) * 0.3
+    });
+  }
+
+  house.userData.smokeParticles = smokeParticles;
+
+
   return house;
 }
 
@@ -6173,6 +6219,37 @@ for (let i = runningDust.length - 1; i >= 0; i--) {
     runningDust.splice(i, 1);
   }
 }
+
+
+  // ===== АНИМАЦИЯ ДЫМА ИЗ ТРУБЫ =====
+  if (firstAsterionHouse?.userData.smokeParticles) {
+    for (const particle of firstAsterionHouse.userData.smokeParticles) {
+      particle.life += dt;
+
+      if (particle.life >= particle.duration) {
+        particle.life = 0;
+        particle.startX = 3.5 + (Math.random() - 0.5) * 0.3;
+        particle.startZ = 2.5 + (Math.random() - 0.5) * 0.3;
+        particle.driftX = (Math.random() - 0.5) * 0.3;
+        particle.driftZ = (Math.random() - 0.5) * 0.3;
+      }
+
+      const t = particle.life;
+      const progress = t / particle.duration;
+
+      particle.mesh.position.set(
+        particle.startX + particle.driftX * t,
+        11 + t * 0.8,
+        particle.startZ + particle.driftZ * t
+      );
+
+      particle.mesh.scale.setScalar(0.35 + progress * 0.8);
+
+      particle.mesh.material.opacity =
+        0.3 * (1 - progress);
+    }
+  }
+
 
   let dogMoving = false;
   let moving = false;
