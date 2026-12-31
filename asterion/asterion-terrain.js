@@ -549,6 +549,28 @@ material.onBeforeCompile = (shader) => {
      }
     `
   );
+  
+    // ===== СМЕШИВАНИЕ ПЕСКА И ТРАВЫ ПО ВЫСОТЕ =====
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <map_fragment>',
+    `#include <map_fragment>
+
+     float sandBlend = 1.0 - smoothstep(
+       18.0,
+       55.0,
+       vAsterionHeight
+     );
+
+     vec4 sandColor = texture2D(sandMap, vMapUv);
+
+     diffuseColor.rgb = mix(
+       diffuseColor.rgb,
+       sandColor.rgb,
+       sandBlend
+     );
+    `
+  );
+  
   };
 
   // ===== ГРУППА СЕКТОРОВ =====
