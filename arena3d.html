@@ -2,6 +2,7 @@
 <html lang="ru">
 
 <head>
+  <link rel="icon" href="data:,">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Битва героев — Arena</title>
@@ -872,11 +873,12 @@ touch-action: manipulation;
     <button id="closeInventory">ЗАКРЫТЬ</button>
   </div>
   <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+ {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
   <script src="https://unpkg.com/@colyseus/sdk@0.18.10/dist/colyseus.js"></script>
   <script type="module">
     import * as THREE from 'three';
+    import { createAsterionTerrain } from './asterion/asterion-terrain.js?test=139';
     import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
     import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
@@ -884,10 +886,15 @@ touch-action: manipulation;
     const SWORD_URL = './models/swords.glb';
     let swordTemplate = null;
     const SHIELD_URL = './models/shields.glb';
+    const HELMET_URL = './models/helmet.glb';
+    let helmetTemplate = null;
     let shieldTemplate = null;
 
+    const CAPE_URL = './models/cape.glb';
+    let capeTemplate = null;
+
     // ===== ARENA ONLINE: подключение к серверу =====
-    const onlineClient = new Colyseus.Client("http://localhost:2567");
+    const onlineClient = new Colyseus.Client("http://192.168.0.193:2567");
 
     let onlineRoom = null;
     let onlineConnected = false;
@@ -905,16 +912,36 @@ touch-action: manipulation;
     let gameOver = false;
     let isAdmin = false;
     let bannerTimer = null;
-
+    let dog = null;
+    let dogTamed = false;
+    let dogStateInitialized = false;
+    let dogOwnerSessionId = "";
+    let dogWanderOwnerSessionId = "";
+    let dogNetworkReady = false;
+    let dogNetworkTarget = new THREE.Vector3(-3195, 0, 2805);
+    let dogNetworkTargetRotation = 0;
+    let dogNetworkMoving = false;
+    let lastDogOnlineSend = 0;
+    let dogIdleTimer = 0;
+    let dogIdleWaiting = false;
+    let dogIdleTargetReady = false;
+    let dogIdleStep = 0;
+    let dogIdleTarget = new THREE.Vector3();
+    let dogIsCatchingUp = false;
+    let dogCurrentSpeed = 2.0;
+    let dogWanderTimer = 0;
+    let dogTarget = new THREE.Vector3(-3195, 0, 2805);
+    window.gameClock = new THREE.Clock();
+    let capeRunFactor = 0;
     const obstacles = [];
 
-// Постоянные позиции больших камней для всех игроков
+// Большие камни вокруг стартового леса Астериона
 for (let i = 0; i < 21; i++) {
   const a = i / 21 * Math.PI * 2;
 
   obstacles.push({
-    x: Math.cos(a) * 82,
-    z: Math.sin(a) * 82,
+    x: -3200 + Math.cos(a) * 82,
+    z: 2800 + Math.sin(a) * 82,
     radius: 1.2
   });
 }
@@ -994,8 +1021,11 @@ onlineRoom.send(
             }
           }, 100);
         });
+        
 
         // Синхронизация удалённых игроков
+        const teleportPlayerSelect = document.getElementById('teleportPlayerSelect');
+        let isRespawning = false;
         const syncOnlinePlayers = (state) => {
           if (!state || !state.players) return;
 
@@ -1326,7 +1356,7 @@ onlineRoom.send(
     closeInventory.addEventListener('click', () => {
       inventoryPanel.style.display = 'none';
       gamePaused = shopPanel.style.display === 'block';
-      clock.getDelta();
+      window.gameClock.getDelta();
     });
 
     // ===== ГЛАВНОЕ МЕНЮ =====
@@ -1592,7 +1622,7 @@ onlineRoom.send(
     document.getElementById('closeShop').addEventListener('click', () => {
       shopPanel.style.display = 'none';
       gamePaused = inventoryPanel.style.display === 'block';
-      clock.getDelta();
+      window.gameClock.getDelta();
     });
 
     buyDamage.addEventListener('click', () => purchaseUpgrade('damage'));
@@ -1603,11 +1633,110 @@ onlineRoom.send(
     document.getElementById('resetUpgrades').addEventListener('click', resetUpgrades);
     let gamePaused = false;
     const scene = new THREE.Scene();
+
+    // ===== ЛЕС АСТЕРИОНА =====
+const asterionForest = new THREE.Group();
+asterionForest.name = 'Asterion_StartingForest';
+asterionForest.position.set(-3200, -3, 2800);
+scene.add(asterionForest);
+
+    // ===== СТАРТОВАЯ ДЕРЕВНЯ АСТЕРИОНА =====
+const arenaVillage = new THREE.Group();
+arenaVillage.name = 'Asterion_StartingVillage';
+arenaVillage.position.set(-3200, 0, 2800);
+scene.add(arenaVillage);
+
+    // ===== МИР АСТЕРИОН =====
+const asterionTerrain = await createAsterionTerrain(THREE, {
+  size: 8000,
+  segments: 256,
+  maxHeight: 620,
+  seed: 20261230,
+
+  startArea: {
+    centerX: -3200,
+    centerZ: 2800,
+    radius: 90,
+    transition: 45,
+    heightAt: getTerrainHeight
+  }
+});
+
+asterionTerrain.name = 'AsterionTerrain';
+asterionTerrain.visible = true;
+
+scene.add(asterionTerrain);
+
+// ===== ВЫРАВНИВАЕМ СТАРТОВЫЙ ЛЕС С МИРОМ =====
+const forestGroundY = asterionTerrain.userData.heightAt(-3200, 2800);
+
+asterionForest.position.y = forestGroundY;
+arenaVillage.position.y = forestGroundY;
+
+
+// ===== ДИСТАНЦИОННАЯ ВИДИМОСТЬ СТАРТОВОЙ ЛОКАЦИИ =====
+function updateStartingAreaVisibility(playerX, playerZ) {
+  const distance = Math.hypot(
+    playerX - (-3200),
+    playerZ - 2800
+  );
+
+  const visible = distance <= 3000;
+
+  asterionForest.visible = visible;
+  arenaVillage.visible = visible;
+}
+
+// ===== ЕДИНАЯ ВЫСОТА ЗЕМЛИ АСТЕРИОНА =====
+// ===== ЕДИНАЯ ПЛАВНАЯ ВЫСОТА ЗЕМЛИ АСТЕРИОНА =====
+function getWorldGroundHeight(worldX, worldZ) {
+
+  const localX = worldX - asterionForest.position.x;
+  const localZ = worldZ - asterionForest.position.z;
+
+  const distance = Math.hypot(localX, localZ);
+
+  // Повторяем волнистую границу старой земли
+  const angle = Math.atan2(localZ, localX);
+
+  const wave =
+    Math.sin(angle * 5 + 0.7) * 3.0 +
+    Math.sin(angle * 9 + 1.8) * 1.6 +
+    Math.sin(angle * 15 + 0.4) * 0.8;
+
+  const edgeRadius = 90 + wave;
+
+  // Плавное смешивание старого и нового рельефа
+  const fade = 1 - THREE.MathUtils.smoothstep(
+    distance,
+    edgeRadius - 12,
+    edgeRadius + 25
+  );
+
+  // Высота старого леса
+  const oldHeight = getTerrainHeight(localX, localZ);
+
+  // Высота новой карты относительно основания леса
+  const newHeight =
+    asterionTerrain.userData.heightAt(worldX, worldZ)
+    - asterionForest.position.y;
+
+  // Общая высота перехода
+  return asterionForest.position.y +
+    oldHeight * fade +
+    newHeight * (1 - fade);
+}
+
     const swayingTrees = [];
     scene.background = new THREE.Color(0x8eb8d2);
-    scene.fog = new THREE.Fog(0x8eb8d2, 27, 58);
-    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 120);
-    camera.position.set(0, 13, 16);
+    scene.fog = null;
+    const camera = new THREE.PerspectiveCamera(
+  60,
+  innerWidth / innerHeight,
+  0.1,
+  12000
+);
+camera.position.set(0, 80, 120);
     const renderer = new THREE.WebGLRenderer({ antialias: false });
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
     renderer.setSize(innerWidth, innerHeight);
@@ -1721,33 +1850,94 @@ const sandMaterial = new THREE.MeshStandardMaterial({
 });
 
     const stone = mat(0x7d898b), darkStone = mat(0x3d515d), gold = mat(0xf5bd42, .55);
-   const floorGeometry = new THREE.PlaneGeometry(180, 180, 180, 180);
-   const floorPositions = floorGeometry.attributes.position;
+   
+const floorGeometry = new THREE.PlaneGeometry(260, 260, 260, 260);
+const floorPositions = floorGeometry.attributes.position;
 
+
+// ===== ВОЛНИСТЫЙ КРАЙ СТАРОЙ ЗЕМЛИ =====
 for (let i = 0; i < floorPositions.count; i++) {
   const x = floorPositions.getX(i);
-  const z = floorPositions.getY(i);
-  const distance = Math.hypot(x, z);
+  const z = -floorPositions.getY(i);
 
-  if (distance > 90) {
-    floorPositions.setXY(
-      i,
-      x * 90 / distance,
-      z * 90 / distance
-    );
-  }
+  // Небольшие естественные волны по окружности
+  const angle = Math.atan2(z, x);
 
-  const worldX = floorPositions.getX(i);
-  const worldZ = -floorPositions.getY(i);
+  const wave =
+    Math.sin(angle * 5 + 0.7) * 3.0 +
+    Math.sin(angle * 9 + 1.8) * 1.6 +
+    Math.sin(angle * 15 + 0.4) * 0.8;
 
-  floorPositions.setZ(
-    i,
-    getTerrainHeight(worldX, worldZ)
-  );
+  // Волнистая граница старой локации
+const edgeRadius = 90 + wave;
+const distance = Math.hypot(x, z);
+
+// Переход от старого рельефа к новому
+const fade = 1 - THREE.MathUtils.smoothstep(
+  distance,
+  edgeRadius - 12,
+  edgeRadius + 25
+);
+
+// Высота старого леса
+const oldHeight = getTerrainHeight(x, z);
+
+// Мировые координаты текущей вершины
+const worldX = asterionForest.position.x + x;
+const worldZ = asterionForest.position.z + z;
+
+// Высота нового Астериона относительно основания леса
+const newHeight =
+  asterionTerrain.userData.surfaceHeightAt(worldX, worldZ)
+  - asterionForest.position.y;
+
+// Смешиваем два рельефа
+const blendedHeight =
+  oldHeight * fade +
+  newHeight * (1 - fade);
+
+floorPositions.setZ(i, blendedHeight);
 }
 
 floorPositions.needsUpdate = true;
 floorGeometry.computeVertexNormals();
+floorGeometry.computeBoundingBox();
+floorGeometry.computeBoundingSphere();
+
+// ===== БЫСТРОЕ ОПРЕДЕЛЕНИЕ ВЫСОТЫ СТАРОЙ ЗЕМЛИ =====
+function getOldFloorHeight(x, z) {
+  const segments = 260;
+  const step = 1;
+  const rowSize = segments + 1;
+
+  const gx = THREE.MathUtils.clamp(x + 130, 0, segments);
+  const gz = THREE.MathUtils.clamp(z + 130, 0, segments);
+
+  const ix = Math.min(Math.floor(gx), segments - 1);
+  const iz = Math.min(Math.floor(gz), segments - 1);
+
+  const fx = gx - ix;
+  const fz = gz - iz;
+
+  const a = ix + iz * rowSize;
+  const b = ix + (iz + 1) * rowSize;
+  const c = ix + 1 + (iz + 1) * rowSize;
+  const d = ix + 1 + iz * rowSize;
+
+  const hA = floorPositions.getZ(a);
+  const hB = floorPositions.getZ(b);
+  const hC = floorPositions.getZ(c);
+  const hD = floorPositions.getZ(d);
+
+  if (fx + fz <= 1) {
+    return hA * (1 - fx - fz) + hB * fz + hD * fx;
+  }
+
+  return hB * (1 - fx) +
+         hC * (fx + fz - 1) +
+         hD * (1 - fz);
+}
+
 function getTerrainHeight(x, z) {
 
   // Плавные холмы по всей карте
@@ -1810,14 +2000,72 @@ function getTerrainHeight(x, z) {
 
   return hills + pondDepth + trailDepth;
 }
-const floor = new THREE.Mesh(floorGeometry, grass);
+const floorMaterial = grass.clone();
+
+// Старая земля рисуется только внутри волнистой границы
+floorMaterial.onBeforeCompile = (shader) => {
+
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <common>',
+    `#include <common>
+     varying vec2 vOldForestXZ;`
+  );
+
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
+     vOldForestXZ = vec2(position.x, -position.y);`
+  );
+
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <common>',
+    `#include <common>
+     varying vec2 vOldForestXZ;`
+  );
+
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <clipping_planes_fragment>',
+    `#include <clipping_planes_fragment>
+
+     float forestDistance = length(vOldForestXZ);
+     float forestAngle = atan(vOldForestXZ.y, vOldForestXZ.x);
+
+     float forestWave =
+       sin(forestAngle * 5.0 + 0.7) * 3.0 +
+       sin(forestAngle * 9.0 + 1.8) * 1.6 +
+       sin(forestAngle * 15.0 + 0.4) * 0.8;
+
+     float forestCutRadius = 115.0 + forestWave;
+
+     if (forestDistance > forestCutRadius) {
+       discard;
+     }`
+  );
+};
+
+floorMaterial.customProgramCacheKey = () => 'old-forest-wavy-cut-v1';
+
+floorMaterial.polygonOffset = false;
+
+const floor = new THREE.Mesh(floorGeometry, floorMaterial);
 
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = 0;
+floor.position.set(0, 0, 0);
 floor.receiveShadow = true;
-scene.add(floor);
+floor.castShadow = false;
+
+// Включаем старую землю с её рельефом и текстурой
+floor.visible = true;
+
+// Старая земля становится частью стартового леса
+asterionForest.add(floor);
+
     const outer = new THREE.Mesh(new THREE.CircleGeometry(95, 120), mat(0x82966b));
-    outer.rotation.x = -Math.PI / 2; outer.position.y = -4; outer.receiveShadow = true; scene.add(outer);
+outer.rotation.x = -Math.PI / 2;
+outer.position.y = -4;
+outer.receiveShadow = true;
+outer.visible = false;
+scene.add(outer);
 
     let forestLowGrass = null;
     let forestWildGrass = null;
@@ -1889,7 +2137,7 @@ scene.add(floor);
 
         bushMixers.push(mixer);
 
-        scene.add(bush);
+        asterionForest.add(bush);
       }
     }, undefined, error => {
       console.error('Ошибка загрузки Trava1:', error);
@@ -1968,7 +2216,7 @@ scene.add(floor);
       const size = 0.12 + Math.random() * 0.12;
       firefly.scale.set(size, size, 1);
 
-      scene.add(firefly);
+      asterionForest.add(firefly);
 
       fireflyObjects.push({
         object: firefly,
@@ -2096,7 +2344,7 @@ forestTrailUvs.push(
     forestTrail.receiveShadow = false;
     forestTrail.castShadow = false;
 
-    scene.add(forestTrail);
+    asterionForest.add(forestTrail);
 
     const forestPondX = 48;
     const forestPondZ = -48;
@@ -2173,7 +2421,7 @@ forestPondWater.position.set(
   forestPondZ
 );
 
-scene.add(forestPondWater);
+asterionForest.add(forestPondWater);
 
 // ===== ПЕСЧАНОЕ ДНО ОЗЕРА =====
 const pondBottomGeometry = new THREE.CircleGeometry(1, 96);
@@ -2215,7 +2463,7 @@ pondBottom.position.set(
 
 pondBottom.renderOrder = 1;
 
-scene.add(pondBottom);
+asterionForest.add(pondBottom);
 
 // ===== РЯБЬ НА ЛЕСНОМ ОЗЕРЕ =====
 const pondRipples = [];
@@ -2242,7 +2490,7 @@ function createPondRipple() {
     z
   );
 
-  scene.add(ripple);
+  asterionForest.add(ripple);
 
   pondRipples.push({
     mesh: ripple,
@@ -2305,7 +2553,7 @@ function createPondRipple() {
     forestPondZ
     );
 
-    scene.add(sandBank);
+    asterionForest.add(sandBank);
 
     // ===== ВЛАЖНЫЙ ПЕСОК У КРОМКИ ВОДЫ =====
 const wetSandGeometry = new THREE.RingGeometry(0.05, 1.00, 96, 8);
@@ -2355,7 +2603,7 @@ wetSand.position.set(
   forestPondZ
 );
 
-scene.add(wetSand);
+asterionForest.add(wetSand);
 
     const testTexture = new THREE.TextureLoader();
 
@@ -2404,7 +2652,7 @@ reeds.position.set(
           }
         });
 
-        scene.add(reeds);
+        asterionForest.add(reeds);
       }
     });
 
@@ -2460,7 +2708,7 @@ grass.position.set(
         grass.position.set(0, 0, 0);
         windPivot.add(grass);
 
-        scene.add(windPivot);
+        asterionForest.add(windPivot);
 
         forestGrassWindObjects.push({
           object: windPivot,
@@ -2555,12 +2803,12 @@ grass.position.set(
           }
         });
 
-                scene.add(tree);
+                asterionForest.add(tree);
         forestTreeInstances.push(tree);
         swayingTrees.push(tree);
         obstacles.push({
-  x: tree.position.x,
-  z: tree.position.z,
+  x: asterionForest.position.x + tree.position.x,
+  z: asterionForest.position.z + tree.position.z,
   radius: 0.65
 });
         
@@ -2730,7 +2978,7 @@ sunflower.position.set(
         sunflower.position.set(0, 0, 0);
         windPivot.add(sunflower);
 
-        scene.add(windPivot);
+        asterionForest.add(windPivot);
 
         sunflowerWindObjects.push({
           object: windPivot,
@@ -2793,7 +3041,7 @@ grass.position.set(
         grass.position.set(0, 0, 0);
         windPivot.add(grass);
 
-        scene.add(windPivot);
+        asterionForest.add(windPivot);
 
         forestGrassWindObjects.push({
           object: windPivot,
@@ -2950,12 +3198,12 @@ tree.rotation.y = forestRandom() * Math.PI * 2;
           }
         });
 
-        scene.add(tree);
+        asterionForest.add(tree);
         forestTreeInstances.push(tree);
         swayingTrees.push(tree);
         obstacles.push({
-  x: tree.position.x,
-  z: tree.position.z,
+  x: asterionForest.position.x + tree.position.x,
+  z: asterionForest.position.z + tree.position.z,
   radius: 0.65
 });
       }
@@ -2987,12 +3235,12 @@ for (const pos of extraTreePositions) {
 
   tree.rotation.y = pos.rotation;
 
-  scene.add(tree);
+  asterionForest.add(tree);
   forestTreeInstances.push(tree);
   swayingTrees.push(tree);
   obstacles.push({
-  x: tree.position.x,
-  z: tree.position.z,
+  x: asterionForest.position.x + tree.position.x,
+  z: asterionForest.position.z + tree.position.z,
   radius: 0.65
 });
 }
@@ -3020,7 +3268,7 @@ for (const pos of extraTreePositions) {
           }
         });
 
-        scene.add(pondTree);
+        asterionForest.add(pondTree);
         swayingTrees.push(pondTree);
         const pondTree2 = derevo3.clone(true);
 
@@ -3039,7 +3287,7 @@ pondTree2.position.y =
           }
         });
 
-        scene.add(pondTree2);
+        asterionForest.add(pondTree2);
         swayingTrees.push(pondTree2);
       }
 
@@ -3135,7 +3383,7 @@ pondTree2.position.y =
           );
 
           segment.rotation.y = -a;
-          scene.add(segment);
+          asterionForest.add(segment);
         }
       }
     }
@@ -3269,13 +3517,13 @@ rock.position.set(
           }
         });
 
-        scene.add(rock);
+       asterionForest.add(rock);
 
-        obstacles.push({
-          x: rock.position.x,
-          z: rock.position.z,
-          radius: 0.45
-        });
+obstacles.push({
+  x: asterionForest.position.x + rock.position.x,
+  z: asterionForest.position.z + rock.position.z,
+  radius: 0.45
+});
       }
 
       if (onlineRoom) {
@@ -3287,22 +3535,6 @@ rock.position.set(
 
     }, undefined, error => {
     });
-
-
-    // Станция лечения: зелёная площадка с вращающимся крестом.
-    const healStation = new THREE.Group();
-    healStation.position.set(-6, 0, 0);
-    const healBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.2, .18, 32), mat(0x1b8b58, .25, .35));
-    healBase.position.y = .1; healBase.receiveShadow = true; healStation.add(healBase);
-    const healRing = new THREE.Mesh(new THREE.TorusGeometry(.78, .075, 10, 40), mat(0x79ffb2, .15, .3));
-    healRing.rotation.x = Math.PI / 2; healRing.position.y = .23; healStation.add(healRing);
-    const crossMat = new THREE.MeshStandardMaterial({ color: 0x9dffc2, emissive: 0x1b9b55, emissiveIntensity: 1.1 });
-    const crossV = new THREE.Mesh(new THREE.BoxGeometry(.22, .9, .2), crossMat);
-    const crossH = new THREE.Mesh(new THREE.BoxGeometry(.72, .22, .2), crossMat);
-    crossV.position.y = 1.15; crossH.position.y = 1.22;
-    healStation.add(crossV, crossH); scene.add(healStation);
-    const healLight = new THREE.PointLight(0x3cff91, 1.8, 5); healLight.position.set(-6, 1.4, 0); scene.add(healLight);
-    let healCooldown = 0, healPulse = 0;
 
     // Объявляем до функций, которые используют эти переменные
 
@@ -3343,7 +3575,6 @@ function rockRandom() {
       model.scale.setScalar(scale);
       const scaledBounds = new THREE.Box3().setFromObject(model);
       model.position.y -= scaledBounds.min.y;
-      model.position.y -= 0.05;
       // Разворачиваем модель лицом по направлению движения
       model.rotation.y = 0;
       // Большинство игровых GLB смотрят вдоль -Z; поворот оставлен нулевым,
@@ -3420,12 +3651,9 @@ function rockRandom() {
 
       next.reset();
 
-next.timeScale =
-  kind === 'Walk' ? 2.1 :
-  kind === 'Run' ? 1.3 :
-  1;
+      next.timeScale = 1;
 
-next.enabled = true;
+      next.enabled = true;
 
       const once =
         kind === 'Attack' ||
@@ -3586,7 +3814,8 @@ next.enabled = true;
     }
 
     const player = createFighter(0x2674df, 0xf6c64e, true);
-    player.position.set(0, 0, 3); scene.add(player);
+    player.position.set(-3200, 0, 2803);
+    scene.add(player);
 
     window.getPlayerCoords = () => ({
       x: player.position.x.toFixed(2),
@@ -3646,14 +3875,14 @@ campfire.position.y = groundCenter - tiltedBox.min.y - 0.15;
         }
       });
 
-      scene.add(campfire);
+      arenaVillage.add(campfire);
       campfireFireGroup = new THREE.Group();
       campfireFireGroup.position.set(
         campfire.position.x,
         campfire.position.y + 0.12,
         campfire.position.z
       );
-      scene.add(campfireFireGroup);
+      arenaVillage.add(campfireFireGroup);
 
       function createFireTexture(color1, color2) {
         const canvas = document.createElement('canvas');
@@ -3891,52 +4120,6 @@ campfire.position.y = groundCenter - tiltedBox.min.y - 0.15;
     }
 
 
-    // Загружаем шипованный забор вокруг арены.
-    const FENCE_URL = 'https://raw.githubusercontent.com/leshaagureev-crypto/arena3d.html/main/medieval_labyrinth_-_spiked_fence.glb';
-
-    loader.load(FENCE_URL, gltf => {
-      const fenceTemplate = gltf.scene;
-
-      const bounds = new THREE.Box3().setFromObject(fenceTemplate);
-      const center = bounds.getCenter(new THREE.Vector3());
-      const fenceLength = bounds.getSize(new THREE.Vector3()).z;
-
-      const radius = 75;
-      const count = Math.round(2 * Math.PI * radius / fenceLength);
-
-      for (let i = 0; i < count; i++) {
-        const segment = new THREE.Group();
-        const model = fenceTemplate.clone(true);
-
-        model.position.x -= center.x;
-        model.position.y -= bounds.min.y;
-        model.position.z -= center.z;
-
-        model.traverse(o => {
-          if (o.isMesh) {
-            o.castShadow = true;
-            o.receiveShadow = true;
-          }
-        });
-
-        segment.add(model);
-
-        const a = i / count * Math.PI * 2;
-       const rockX = Math.cos(a) * 82;
-const rockZ = Math.sin(a) * 82;
-
-segment.position.set(
-  rockX,
-  getTerrainHeight(rockX, rockZ),
-  rockZ
-);
-
-        segment.rotation.y = -a;
-        scene.add(segment);
-      }
-    });
-
-
     // ===== СЛОИ АНИМАЦИИ РЫЦАРЯ =====
 
     const UPPER_BONES = [
@@ -3979,21 +4162,6 @@ realPlayer.scale.setScalar(1);
 player.add(realPlayer);
 loader.load(SWORD_URL, gltf => {
   swordTemplate = gltf.scene;
-gltf.scene.traverse(obj => {
-  if (obj.isMesh) {
-    obj.geometry.computeBoundingBox();
-
-    const size = new THREE.Vector3();
-    obj.geometry.boundingBox.getSize(size);
-
-    console.log(
-      'МЕЧ:', obj.name,
-      'ШИРИНА:', size.x.toFixed(3),
-      'ВЫСОТА:', size.y.toFixed(3),
-      'ГЛУБИНА:', size.z.toFixed(3)
-    );
-  }
-});
 
   const rightHand = realPlayer.getObjectByName('handslotr');
   const oneHandedSword = gltf.scene.getObjectByName('1H_Sword');
@@ -4008,7 +4176,6 @@ gltf.scene.traverse(obj => {
   rightHand.add(sword);
   player.userData.sword = sword;
 
-  console.log('⚔️ Одноручный меч прикреплён!');
 } else {
   console.error('Не найдена рука или 1H_Sword!');
 }
@@ -4026,7 +4193,6 @@ if (leftHand && offhandSource) {
   leftHand.add(offhandSword);
   player.userData.offhandSword = offhandSword;
 
-  console.log('⚔️ Второй меч прикреплён к левой руке!');
 } else {
   console.error('Не найдена левая рука или 1H_Sword_Offhand!');
 }
@@ -4035,29 +4201,22 @@ if (leftHand && offhandSource) {
 });
 loader.load(SHIELD_URL, gltf => {
   shieldTemplate = gltf.scene;
-  gltf.scene.traverse(obj => {
-  console.log(
-    'ОБЪЕКТ ЩИТА:',
-    obj.name,
-    obj.type,
-    'ПОЗИЦИЯ:',
-    obj.position
-  );
-});
 
-gltf.scene.traverse(obj => {
+  shieldTemplate.traverse(obj => {
   if (obj.isMesh) {
-    console.log(
-      'МЕШ ЩИТА:',
-      obj.name,
-      'РОДИТЕЛЬ:',
-      obj.parent?.name
-    );
   }
 });
 
+const cape = shieldTemplate.getObjectByName('Knight_Cape');
+
+if (cape) {
+  cape.traverse(obj => {
+  });
+}
+
 const shieldNames = [
-  'Badge_Shield'
+  'Badge_Shield',
+  'Knight_Cape'
 ];
 
 shieldNames.forEach((name, index) => {
@@ -4069,23 +4228,85 @@ shieldNames.forEach((name, index) => {
   }
 
   const shield = SkeletonUtils.clone(source);
+  shield.updateMatrixWorld(true);
 
+const capeBox = new THREE.Box3().setFromObject(shield);
+const capeSize = capeBox.getSize(new THREE.Vector3());
   shield.rotation.set(0, 0, 0);
   shield.scale.setScalar(1,0);
 
-  const leftHand = realPlayer.getObjectByName('handslotl');
+ const targetBone = name === 'Knight_Cape'
+  ? realPlayer.getObjectByName('spine')
+  : name === 'Knight_Helmet'
+    ? realPlayer.getObjectByName('head')
+    : realPlayer.getObjectByName('handslotl');
 
-if (leftHand) {
-  leftHand.add(shield);
+if (targetBone) {
+  targetBone.add(shield);
 } else {
-  console.error('Не найдена левая рука!');
+  console.error('Не найдена кость для:', name);
 }
-
-  console.log('Показан щит:', name);
 });
 
 }, undefined, error => {
   console.error('Ошибка загрузки щита:', error);
+});
+
+loader.load(HELMET_URL, gltf => {
+  helmetTemplate = gltf.scene;
+
+  const head = realPlayer.getObjectByName('head');
+
+  if (head) {
+    const helmet = SkeletonUtils.clone(helmetTemplate);
+    helmet.updateMatrixWorld(true);
+
+const box = new THREE.Box3().setFromObject(helmet);
+
+    helmet.position.set(0, -1.22, 0);
+    helmet.scale.setScalar(1.0);
+    
+
+    head.add(helmet);
+    player.userData.helmet = helmet;
+
+  } else {
+  }
+}, undefined, error => {
+  console.error('Ошибка загрузки шлема:', error);
+});
+
+loader.load(CAPE_URL, gltf => {
+  capeTemplate = gltf.scene;
+  capeTemplate.traverse(obj => {
+  if (obj.isMesh) {
+  }
+});
+
+  const spine = realPlayer.getObjectByName('spine');
+
+  if (spine) {
+    const cape = SkeletonUtils.clone(capeTemplate);
+
+    cape.position.set(0, -0.50, 0);
+    cape.rotation.set(0, 0, 0);
+    
+
+    spine.add(cape);
+    player.userData.cape = cape;
+
+    cape.traverse(obj => {
+  if (obj.isMesh) {
+    player.userData.capeMesh = obj;
+  }
+});
+
+    player.userData.capeBaseRotation = cape.rotation.x;
+  } else {
+    console.error('Не найдена кость spine!');
+  }
+}, undefined, error => {
+  console.error('Ошибка загрузки плаща:', error);
 });
 
       const playerMixer = new THREE.AnimationMixer(realPlayer);
@@ -4192,7 +4413,7 @@ b.mesh.add(real);
       dog = gltf.scene;
 
       dog.scale.setScalar(1.8);
-      dog.position.set(5, 0, 5);
+      dog.position.set(-3195, 0, 2805);
 
       dog.traverse(obj => {
         if (obj.isMesh) {
@@ -4330,7 +4551,7 @@ b.mesh.add(real);
       });
 
     // ===== ТЕЛЕПОРТ К ОНЛАЙН-ИГРОКУ =====
-    const teleportPlayerSelect = document.getElementById('teleportPlayerSelect');
+    
 
     function updateTeleportPlayerList() {
       if (!onlineRoom) return;
@@ -4655,24 +4876,21 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
       actor.userData.dustDelay = dustDelay;
 
       if (data.actions) {
-        Object.values(data.actions).forEach(action => {
-          if (action !== next) {
-            action.fadeOut(fade);
-          }
-        });
-      }
+  Object.values(data.actions).forEach(action => {
+    if (action !== next) {
+      action.fadeOut(fade);
+    }
+  });
+}
 
-      next.reset();
-      next.timeScale =
-      kind === 'Walk' ? 1.3 :
-      kind === 'Run' ? 1.2 :
-      1;
-      next.enabled = true;
-      next.setLoop(THREE.LoopOnce, 1);
-      next.clampWhenFinished = true;
-      next.fadeIn(fade).play();
+next.reset();
+next.timeScale = 1;
+next.enabled = true;
+next.setLoop(THREE.LoopOnce, 1);
+next.clampWhenFinished = true;
+next.fadeIn(fade).play();
 
-      data.currentAction = next;
+data.currentAction = next;
     }
     function getChestPosition(actor) {
       const chest = actor.getObjectByName('chest');
@@ -5053,42 +5271,46 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
       animateDust();
     }
 
-    function tryMove(entity, nextX, nextZ, radius, others) {
-      // Проверяем препятствия в конечной точке
-      for (const obstacle of obstacles) {
-        const distance = Math.hypot(
-          nextX - obstacle.x,
-          nextZ - obstacle.z
-        );
+    
+function tryMove(entity, nextX, nextZ, radius, others) {
 
-        if (distance < radius + obstacle.radius) {
-          return false;
-        }
-      }
+  // Проверяем столкновения с деревьями и камнями
+  for (const obstacle of obstacles) {
+    const distance = Math.hypot(
+      nextX - obstacle.x,
+      nextZ - obstacle.z
+    );
 
-      // Проверяем столкновения с другими сущностями
-      if (others) {
-        for (const other of others) {
-          if (other === entity) continue;
+    const minDistance = radius + obstacle.radius;
 
-          const distance = Math.hypot(
-            nextX - other.position.x,
-            nextZ - other.position.z
-          );
-
-          const minDistance = radius + 0.65;
-
-          if (distance < minDistance) {
-            return false;
-          }
-        }
-      }
-
-      entity.position.x = nextX;
-      entity.position.z = nextZ;
-
-      return true;
+    if (distance < minDistance) {
+      return false;
     }
+  }
+
+  // Проверяем столкновения с другими сущностями
+  if (others) {
+    for (const other of others) {
+      if (other === entity) continue;
+
+      const distance = Math.hypot(
+        nextX - other.position.x,
+        nextZ - other.position.z
+      );
+
+      const minDistance = radius + 0.65;
+
+      if (distance < minDistance) {
+        return false;
+      }
+    }
+  }
+
+  entity.position.x = nextX;
+  entity.position.z = nextZ;
+
+  return true;
+}
 
     let comboStep = 0;
     let comboTimer = 0;
@@ -5147,7 +5369,7 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
       attackCooldown = .62;
       attackTimer = .75;
       playerState = 'Attack';
-      playerState = 'Attack';
+
 
       const movingNow = Math.hypot(moveX, moveY) > .12;
 
@@ -5578,7 +5800,6 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
     musicButton.addEventListener('pointerdown', e => { e.preventDefault(); if (musicOn) stopMusic(); else startMusic(); });
 
     let restartButtonTimer = null;
-    let isRespawning = false;
 
     function endGame() {
       if (gameOver) return;
@@ -5611,31 +5832,17 @@ runButton.addEventListener('lostpointercapture', stopMobileRun);
 restartButton.style.display = 'none';
 
       health = maxHealth; score = 0; gameOver = false; attackCooldown = 0; attackTimer = 0; comboStep = 0; comboTimer = 0;
-      player.position.set(0, 0, 3); player.rotation.set(0, 0, 0); playAnimation(player, 'Idle', .1);
+      player.position.set(
+  -3200,
+  getWorldGroundHeight(-3200, 2803),
+  2803
+);
+player.rotation.set(0, 0, 0); playAnimation(player, 'Idle', .1);
       bots.forEach((b, i) => { b.hp = 20; b.alive = true; b.cooldown = .8; b.respawn = 0; b.mesh.position.copy(b.spawn); b.mesh.visible = true; playAnimation(b.mesh, 'Idle', .1); });
       healCooldown = 0; hud(); restartButton.style.display = 'none'; say('НОВЫЙ БОЙ! УДАЧИ!', 1600);
     }
     restartButton.addEventListener('click', restart);
-    let dog = null;
-    let dogTamed = false;
-    let dogStateInitialized = false;
-    let dogOwnerSessionId = "";
-    let dogWanderOwnerSessionId = "";
-    let dogNetworkReady = false;
-    let dogNetworkTarget = new THREE.Vector3(5, 0, 5);
-    let dogNetworkTargetRotation = 0;
-    let dogNetworkMoving = false;
-    let lastDogOnlineSend = 0;
-    let dogIdleTimer = 0;
-    let dogIdleWaiting = false;
-    let dogIdleTargetReady = false;
-    let dogIdleStep = 0;
-    let dogIdleTarget = new THREE.Vector3();
-    let dogIsCatchingUp = false;
-    let dogCurrentSpeed = 2.0;
-    let dogWanderTimer = 0;
-    let dogTarget = new THREE.Vector3(5, 0, 5);
-    const clock = new THREE.Clock();
+    
 
     // ===== ПОГЛАЖИВАНИЕ СОБАКИ =====
     const dogActionButton = document.getElementById('dogActionButton');
@@ -5711,7 +5918,7 @@ function createRunningDust(position) {
    function animate() {
   requestAnimationFrame(animate);
 
-  const rawDt = clock.getDelta();
+  const rawDt = window.gameClock.getDelta();
   const dt = gamePaused ? 0 : Math.min(rawDt, .04);
 
   // ===== АНИМАЦИЯ НАСТОЯЩЕЙ ПЫЛИ =====
@@ -5744,6 +5951,7 @@ for (let i = runningDust.length - 1; i >= 0; i--) {
 }
 
   let dogMoving = false;
+  let moving = false;
       if (dogActionButton && dog && player) {
   const distance = Math.hypot(
     player.position.x - dog.position.x,
@@ -5766,7 +5974,24 @@ if (!dogTamed) {
         attackCooldown = Math.max(0, attackCooldown - dt);
         comboTimer = Math.max(0, comboTimer - dt);
       }
-      let moving = false;
+      // moving уже объявлена выше
+      if (player.userData.capeMesh) {
+  const cape = player.userData.capeMesh;
+
+  const running = keyboard.shift || mobileRunning;
+  const targetFactor = moving ? (running ? 1 : 0.45) : 0;
+
+  capeRunFactor += (targetFactor - capeRunFactor) * (1 - Math.exp(-5 * dt));
+
+  const t = window.gameClock.elapsedTime;
+
+  cape.rotation.x =
+    (player.userData.capeBaseRotation || 0) +
+    Math.sin(t * 5) * 0.08 * (0.4 + capeRunFactor);
+
+  cape.rotation.z =
+    Math.sin(t * 3.5) * 0.035 * (0.4 + capeRunFactor);
+}
       if (!gamePaused) {
         const diff = Math.atan2(
           Math.sin(targetPlayerRotation - player.rotation.y),
@@ -5821,7 +6046,7 @@ for (const name of footNames) {
 }
 
         // ===== ВЕТЕР В ЛЕСУ =====
-        const windTime = clock.elapsedTime;
+        const windTime = window.gameClock.elapsedTime;
 
         // ===== ЛЁГКОЕ ДВИЖЕНИЕ ПОВЕРХНОСТИ ОЗЕРА =====
 const waterPositions = waterGeometry.attributes.position;
@@ -5952,11 +6177,6 @@ for (let i = pondRipples.length - 1; i >= 0; i--) {
           item.object.rotation.x =
             Math.cos(windTime * item.speed * 0.8 + item.phase) * item.strength * 0.4;
         }
-        healStation.rotation.y += dt * .45;
-        healRing.rotation.z += dt * .8;
-        crossV.position.y = 1.15 + Math.sin(performance.now() * .002) * .08;
-        crossH.position.y = crossV.position.y + .07;
-        healCooldown = Math.max(0, healCooldown - dt);
       }
       // ===== ПЛАВНОЕ ДВИЖЕНИЕ ОНЛАЙН-РЫЦАРЕЙ =====
       if (!gamePaused) {
@@ -6062,8 +6282,8 @@ const moveDirectionY = inputY;
 
         if (canMoveX) player.position.x = nextX;
         if (canMoveZ) player.position.z = nextZ;
-        player.position.x = THREE.MathUtils.clamp(player.position.x, -60, 60);
-        player.position.z = THREE.MathUtils.clamp(player.position.z, -60, 60);
+        player.position.x = THREE.MathUtils.clamp(player.position.x, -4000, 4000);
+        player.position.z = THREE.MathUtils.clamp(player.position.z, -4000, 4000);
 
         targetPlayerRotation = Math.atan2(-inputX, -inputY) + Math.PI;
       }
@@ -6082,24 +6302,43 @@ const moveDirectionY = inputY;
         player.position.y = Math.max(0, player.position.y);
       }
 
-     // ===== ВЫСОТА ИГРОКА ПО РЕЛЬЕФУ И ПОГРУЖЕНИЕ В ОЗЕРО =====
+    // ===== ВЫСОТА ИГРОКА ПО РЕЛЬЕФУ И ПОГРУЖЕНИЕ В ОЗЕРО =====
 if (!(isAdmin && godMode)) {
-  const checkRay = new THREE.Raycaster(
-  new THREE.Vector3(player.position.x, 20, player.position.z),
-  new THREE.Vector3(0, -1, 0)
-);
 
-const groundCheck = checkRay.intersectObject(floor);
-const trailCheck = checkRay.intersectObject(forestTrail);
+  const localX = player.position.x - asterionForest.position.x;
+  const localZ = player.position.z - asterionForest.position.z;
 
-const groundY = trailCheck.length > 0
-  ? trailCheck[0].point.y
-  : groundCheck.length > 0
-    ? groundCheck[0].point.y
-    : getTerrainHeight(player.position.x, player.position.z);
+  const forestDistance = Math.hypot(localX, localZ);
+  const forestAngle = Math.atan2(localZ, localX);
 
-  const pondX = 48;
-  const pondZ = -48;
+  const forestWave =
+    Math.sin(forestAngle * 5 + 0.7) * 3 +
+    Math.sin(forestAngle * 9 + 1.8) * 1.6 +
+    Math.sin(forestAngle * 15 + 0.4) * 0.8;
+
+  const oldGroundRadius = 115 + forestWave;
+
+  let groundY;
+
+  // Внутри леса используем старый рельеф без Raycaster
+  if (forestDistance <= oldGroundRadius) {
+
+    groundY =
+  asterionForest.position.y +
+  getOldFloorHeight(localX, localZ);
+
+  } else {
+
+    // На новой карте берём высоту напрямую из карты высот
+    groundY = asterionTerrain.userData.surfaceHeightAt(
+      player.position.x,
+      player.position.z
+    );
+  }
+
+  // Погружение в озеро
+  const pondX = asterionForest.position.x + 48;
+  const pondZ = asterionForest.position.z - 48;
 
   const dx = (player.position.x - pondX) / 7.8;
   const dz = (player.position.z - pondZ) / 5.2;
@@ -6110,21 +6349,7 @@ const groundY = trailCheck.length > 0
   const targetY = groundY - depth * 1.2;
 
   player.position.y = targetY - 0.17;
-  player.userData.model.updateMatrixWorld(true);
-  const feetCheck = new THREE.Box3().setFromObject(
-  player.userData.model
-);
-
-
-const heroBounds = new THREE.Box3().setFromObject(
-  player.userData.model
-);
-
 }
-
-      if (!moving) {
-        targetPlayerRotation = cameraAngle;
-      }
 
       // Управление собакой клавишей E
       if (dog && keyboard.e) {
@@ -6137,7 +6362,10 @@ const heroBounds = new THREE.Box3().setFromObject(
 // ===== СЕТЕВОЕ ПОЛОЖЕНИЕ СОБАКИ =====
 if (dog && dogNetworkReady && onlineRoom) {
   dog.position.lerp(dogNetworkTarget, 0.12);
-dog.position.y = getTerrainHeight(dog.position.x, dog.position.z);
+  dog.position.y = getWorldGroundHeight(
+    dog.position.x,
+    dog.position.z
+  );
 
   dogMoving = dogNetworkMoving;
  const rotationDiff = Math.atan2(
@@ -6295,8 +6523,6 @@ if (playerState === 'Run' && moving && !(isAdmin && godMode)) {
       if (hit.length > 0) {
         const distance = pos.y - hit[0].point.y;
 
-        console.log(name, 'высота стопы:', distance.toFixed(3));
-
         const data = player.userData;
 
         if (!data.footDust) data.footDust = {};
@@ -6313,8 +6539,6 @@ if (playerState === 'Run' && moving && !(isAdmin && godMode)) {
         ) {
           createRunningDust(hit[0].point.clone());
 
-          console.log('ПЫЛЬ СОЗДАНА', name);
-
           state.cooldown = 0.37;
         }
 
@@ -6323,14 +6547,6 @@ if (playerState === 'Run' && moving && !(isAdmin && godMode)) {
     }
   }
 }
-
-    // Лечение при входе на зелёную площадку: +40 HP, перезарядка 12 секунд.
-    if (healCooldown <= 0 && health < 100 && Math.hypot(player.position.x + 6, player.position.z) < 1.45) {
-      health = Math.min(100, health + 40); healCooldown = 12; hud(); say('ЗДОРОВЬЕ ВОССТАНОВЛЕНО! +40 ❤️', 1500);
-    }
-    if (healCooldown > 0 && health < 100 && Math.hypot(player.position.x + 6, player.position.z) < 1.45) {
-      // Не даём площадке лечить повторно до окончания перезарядки.
-    }
 
     for (const b of bots) {
       if (!b.alive) {
@@ -6555,7 +6771,23 @@ if (playerState === 'Run' && moving && !(isAdmin && godMode)) {
       player.position.z
     );
 
-    renderer.render(scene, camera);
+    // LOD отключён: используется единая геометрия heightmap
+
+// ===== ОБНОВЛЕНИЕ ВИДИМОСТИ СЕКТОРОВ АСТЕРИОНА =====
+if (asterionTerrain && asterionTerrain.userData.updateSectors) {
+  asterionTerrain.userData.updateSectors(
+    player.position.x,
+    player.position.z
+  );
+
+  updateStartingAreaVisibility(
+  player.position.x,
+  player.position.z
+);
+
+}
+
+renderer.render(scene, camera);
       }
 
     addEventListener('resize', () => {
@@ -6566,7 +6798,7 @@ if (playerState === 'Run' && moving && !(isAdmin && godMode)) {
     });
 
     hud();
-    say('АРЕНА ГОТОВА! ПОБЕДИ И ВЕРНИСЬ ЗА ЛЕЧЕНИЕМ.', 2300);
+    say('АРЕНА ГОТОВА! ПОБЕДИ И СТАНЬ ЛЕГЕНДОЙ!', 2300);
     animate();
   </script>
 </body>
