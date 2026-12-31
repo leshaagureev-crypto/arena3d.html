@@ -1779,9 +1779,13 @@ function createAsterionHouse(THREE) {
   shape.closePath();
 
   const gableGeometry = new THREE.ShapeGeometry(shape);
+  const gableMaterial = new THREE.MeshStandardMaterial({
+  color: 0x754326,
+  side: THREE.DoubleSide
+});
 
   for (const z of [-5.06, 5.06]) {
-    const gable = new THREE.Mesh(gableGeometry, wood);
+    const gable = new THREE.Mesh(gableGeometry, gableMaterial);
     gable.position.set(0, 6.3, z);
     gable.castShadow = true;
     gable.receiveShadow = true;
