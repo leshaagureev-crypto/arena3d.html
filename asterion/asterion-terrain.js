@@ -460,6 +460,17 @@ grassTexture.wrapT = THREE.RepeatWrapping;
 const repeatCount = size / 80;
 grassTexture.repeat.set(repeatCount, repeatCount);
 
+// ===== ТЕКСТУРА ПЕСКА =====
+const sandTexture = new THREE.TextureLoader().load(
+  './textures/Pesok.webp'
+);
+
+sandTexture.colorSpace = THREE.SRGBColorSpace;
+sandTexture.wrapS = THREE.RepeatWrapping;
+sandTexture.wrapT = THREE.RepeatWrapping;
+sandTexture.repeat.set(repeatCount, repeatCount);
+sandTexture.anisotropy = 8;
+
 const material = new THREE.MeshStandardMaterial({
   map: grassTexture,
   color: 0xffffff,
@@ -485,28 +496,84 @@ const roadMaterial = new THREE.MeshStandardMaterial({
 });
 
   // ===== ВЫРЕЗ ПОД СТАРЫЙ СТАРТОВЫЙ ЛЕС =====
-  material.onBeforeCompile = (shader) => {
+material.onBeforeCompile = (shader) => {
 
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <common>',
-      `#include <common>
-       varying vec2 vAsterionWorldXZ;`
-    );
+  // Передаём текстуру песка в шейдер
+  shader.uniforms.sandMap = {
+    value: sandTexture
+  };
 
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-       vAsterionWorldXZ = position.xz;`
-    );
+  // ===== VERTEX SHADER =====
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <common>',
+    `#include <common>
+     varying vec2 vAsterionWorldXZ;
+     varying float vAsterionHeight;`
+  );
+
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
+     vAsterionWorldXZ = position.xz;
+     vAsterionHeight = position.y;`
+  );
+
+  // ===== FRAGMENT SHADER =====
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <common>',
+    `#include <common>
+     varying vec2 vAsterionWorldXZ;
+     varying float vAsterionHeight;
+     uniform sampler2D sandMap;`
+  );
 
     shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <common>',
-      `#include <common>
-       varying vec2 vAsterionWorldXZ;`
-    );
+  '#include <clipping_planes_fragment>',
+  `#include <clipping_planes_fragment>
 
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <clipping_planes_fragment>',
+   vec2 forestOffset =
+     vAsterionWorldXZ - vec2(-3200.0, 2800.0);
+
+   float forestDistance = length(forestOffset);
+   float forestAngle = atan(forestOffset.y, forestOffset.x);
+
+   float forestWave =
+     sin(forestAngle * 5.0 + 0.7) * 3.0 +
+     sin(forestAngle * 9.0 + 1.8) * 1.6 +
+     sin(forestAngle * 15.0 + 0.4) * 0.8;
+
+   float forestCutRadius = 115.0 + forestWave;
+
+   if (forestDistance < forestCutRadius) {
+     discard;
+   }
+  `
+);
+        `#include <clipping_planes_fragment>
+
+   vec2 forestOffset =
+     vAsterionWorldXZ - vec2(-3200.0, 2800.0);
+
+   float forestDistance = length(forestOffset);
+   float forestAngle = atan(forestOffset.y, forestOffset.x);
+
+   float forestWave =
+     sin(forestAngle * 5.0 + 0.7) * 3.0 +
+     sin(forestAngle * 9.0 + 1.8) * 1.6 +
+     sin(forestAngle * 15.0 + 0.4) * 0.8;
+
+   float forestCutRadius = 115.0 + forestWave;
+     if (forestDistance < forestCutRadius) {
+     discard;
+   }
+  `
+);
+
+   if (forestDistance < forestCutRadius) {
+     discard;
+   }
+  `
+);
       `#include <clipping_planes_fragment>
 
        vec2 forestOffset =
