@@ -1010,6 +1010,8 @@ for (const child of sector.children) {
     }
   }
 
+  // ===== ПЕРВИЧНАЯ ЗАГРУЗКА СЕКТОРОВ =====
+updateSectors(0, 0, 3000);
 
   // Общие данные доступны через terrain.userData
   terrain.userData = {
