@@ -213,11 +213,29 @@ function getRoadCutDepth(worldX, worldZ) {
     const samples = roadCurveSamples[curveIndex];
     const curve = roadCurves[curveIndex];
 
-    // Бинарный поиск ближайшего индекса по X.
-    let bestDistanceSq = Infinity;
-let bestIndex = 0;
+   let low = 0;
+let high = samples.length - 1;
 
-for (let i = 0; i < samples.length; i++) {
+while (low < high) {
+  const mid = (low + high) >> 1;
+
+  if (samples[mid].x < worldX) {
+    low = mid + 1;
+  } else {
+    high = mid;
+  }
+}
+
+let bestDistanceSq = Infinity;
+let bestIndex = low;
+
+const searchRadius = 24;
+
+for (
+  let i = Math.max(0, low - searchRadius);
+  i <= Math.min(samples.length - 1, low + searchRadius);
+  i++
+) {
   const p = samples[i];
 
   const dx = worldX - p.x;
