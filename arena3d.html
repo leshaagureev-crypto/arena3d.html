@@ -1865,45 +1865,41 @@ for (const x of [-5.85, 5.85]) {
   ]);
 
   // ===== ЗАКРЫТИЕ ЩЕЛЕЙ ПОД БОКОВЫМИ СКАТАМИ =====
-  const sideRoofFillMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd0b58a,
-    roughness: 1,
-    side: THREE.DoubleSide
-  });
+const sideRoofFillMaterial = new THREE.MeshStandardMaterial({
+  color: 0xd0b58a,
+  roughness: 1,
+  side: THREE.DoubleSide
+});
 
-  // Панели вдоль обеих боковых стен
-  for (const side of [-1, 1]) {
-    const fillGeometry = new THREE.BufferGeometry();
+for (const side of [-1, 1]) {
+  const fillGeometry = new THREE.BufferGeometry();
 
-    const xWall = side * 5.7;
-const xRoof = side * 7.5;
+  const vertices = new Float32Array([
+    side * 5.85, 6.6, -5,
+    side * 7.3, 6.25, -5,
+    side * 7.3, 6.25, 5,
 
-    const vertices = new Float32Array([
-      xWall, 6.3, -5,
-      xRoof, 6.3, -5,
-      xRoof, 6.3, 5,
+    side * 5.85, 6.6, -5,
+    side * 7.3, 6.25, 5,
+    side * 5.85, 6.6, 5
+  ]);
 
-      xWall, 6.3, -5,
-      xRoof, 6.3, 5,
-      xWall, 6.3, 5
-    ]);
+  fillGeometry.setAttribute(
+    'position',
+    new THREE.BufferAttribute(vertices, 3)
+  );
 
-    fillGeometry.setAttribute(
-      'position',
-      new THREE.BufferAttribute(vertices, 3)
-    );
+  fillGeometry.computeVertexNormals();
 
-    fillGeometry.computeVertexNormals();
+  const fill = new THREE.Mesh(
+    fillGeometry,
+    sideRoofFillMaterial
+  );
 
-    const fill = new THREE.Mesh(
-      fillGeometry,
-      sideRoofFillMaterial
-    );
-
-    fill.castShadow = true;
-    fill.receiveShadow = true;
-    house.add(fill);
-  }
+  fill.castShadow = true;
+  fill.receiveShadow = true;
+  house.add(fill);
+}
 
   // Конёк
   box(0.4, 0.35, 13.5, darkWood, 0, 10.65, 0);
