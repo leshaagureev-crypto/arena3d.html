@@ -1700,9 +1700,10 @@ function createAsterionHouse(THREE) {
   }
 
   // Две боковые стены
-  for (const x of [-5.85, 5.85]) {
-    box(0.3, 0.35, 10, wood, x, 1.55, 0);
-  }
+  // Нижние боковые балки — немного выше фундамента
+for (const x of [-5.85, 5.85]) {
+  box(0.3, 0.35, 10, wood, x, 1.82, 0);
+}
 
     // ===== ОКНА С ДЕРЕВЯННЫМИ КРЕСТОВИНАМИ =====
   function frontWindow(x, z, side = 'front') {
