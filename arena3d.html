@@ -1787,7 +1787,7 @@ function createAsterionHouse(THREE) {
     }
   }
 
-    // ===== ЗАКРЫТЫЕ ФРОНТОНЫ =====
+      // ===== СПЛОШНЫЕ ФРОНТОНЫ ПОД КРЫШЕЙ =====
   const shape = new THREE.Shape();
   shape.moveTo(-7, 0);
   shape.lineTo(7, 0);
@@ -1795,8 +1795,10 @@ function createAsterionHouse(THREE) {
   shape.closePath();
 
   const gableGeometry = new THREE.ShapeGeometry(shape);
+
   const gableMaterial = new THREE.MeshStandardMaterial({
-    color: 0x754326,
+    color: 0xd0b58a,
+    roughness: 1,
     side: THREE.DoubleSide
   });
 
