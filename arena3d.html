@@ -1787,8 +1787,9 @@ for (const x of [-5.85, 5.85]) {
       frontWindow(side * 6, z, side < 0 ? 'left' : 'right');
     }
   }
-
-      // ===== СПЛОШНЫЕ ФРОНТОНЫ ПОД КРЫШЕЙ =====
+  
+  
+    // ===== ЗАКРЫТЫЕ ДЕРЕВЯННЫЕ ФРОНТОНЫ =====
   const shape = new THREE.Shape();
   shape.moveTo(-7, 0);
   shape.lineTo(7, 0);
@@ -1798,8 +1799,7 @@ for (const x of [-5.85, 5.85]) {
   const gableGeometry = new THREE.ShapeGeometry(shape);
 
   const gableMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd0b58a,
-    roughness: 1,
+    color: 0x754326,
     side: THREE.DoubleSide
   });
 
@@ -1809,7 +1809,24 @@ for (const x of [-5.85, 5.85]) {
     gable.castShadow = true;
     gable.receiveShadow = true;
     house.add(gable);
+
+    // Деревянные балки фронтона
+    for (let i = -4; i <= 4; i += 2) {
+      const height = 4.2 * (1 - Math.abs(i) / 6);
+
+      box(
+        0.16,
+        Math.max(0.15, height),
+        0.18,
+        darkWood,
+        i,
+        6.3 + height / 2,
+        z
+      );
+    }
   }
+
+      
 
   // ===== СПЛОШНАЯ СИММЕТРИЧНАЯ КРЫША =====
   function roofPanel(points) {
