@@ -983,6 +983,33 @@ body:has(#mainMenu:not([style*="display: none"])) #dayTimeDisplay {
   min-height: 62px !important;
 }    
 
+
+/* Исправление касаний на телефоне */
+#controls {
+  position: fixed !important;
+  z-index: 100 !important;
+  pointer-events: none !important;
+}
+
+#stickArea,
+#stick,
+#attack,
+#blockButton,
+#runButton {
+  pointer-events: auto !important;
+  touch-action: none !important;
+}
+
+#stickArea {
+  position: relative !important;
+  z-index: 101 !important;
+}
+
+#cameraTouchArea {
+  z-index: 2 !important;
+}
+
+
     
   </style>
 </head>
