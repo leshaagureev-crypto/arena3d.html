@@ -880,6 +880,20 @@
   }
 
 }
+
+    /* Исправление слоёв управления */
+#controls {
+  z-index: 20 !important;
+  pointer-events: none !important;
+}
+
+#stickArea,
+#attack,
+#blockButton,
+#runButton {
+  z-index: 21 !important;
+  pointer-events: auto !important;
+}
     
   </style>
 </head>
