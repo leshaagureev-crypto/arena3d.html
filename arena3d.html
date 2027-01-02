@@ -995,7 +995,6 @@ for (let i = 0; i < 21; i++) {
         isAdmin = false;
 
         // ===== ОТПРАВКА КАМНЕЙ ДЛЯ СОБАКИ =====
-        console.log("🐕 Размер сообщения:", JSON.stringify(obstacles.filter(o => o.radius <= 1.2)).length);
 onlineRoom.send(
   "dogObstacles",
   obstacles.filter(o => o.radius <= 1.2)
@@ -1993,11 +1992,8 @@ scene.add(moonLight.target);
 
     const textureLoader = new THREE.TextureLoader();
 
-   const grassTexture = textureLoader.load(
-  './textures/Poliigon_GrassPatchyGround_4585_BaseColor.jpg',
-  () => console.log('Трава загружена'),
-  undefined,
-  error => console.error('Ошибка текстуры травы:', error)
+  const grassTexture = await textureLoader.loadAsync(
+  './textures/Poliigon_GrassPatchyGround_4585_BaseColor.jpg'
 );
 
 
@@ -2005,14 +2001,14 @@ scene.add(moonLight.target);
     grassTexture.wrapS = THREE.RepeatWrapping;
     grassTexture.wrapT = THREE.RepeatWrapping;
     grassTexture.repeat.set(10, 10);
-    const sandTexture = textureLoader.load('./textures/Pesok.webp');
+    const sandTexture = await textureLoader.loadAsync('./textures/Pesok.webp');
     sandTexture.colorSpace = THREE.SRGBColorSpace;
     sandTexture.wrapS = THREE.RepeatWrapping;
     sandTexture.wrapT = THREE.RepeatWrapping;
     sandTexture.repeat.set(5, 5);
 
     // ТЕКСТУРА ВЛАЖНОГО ПЕСКА
-    const wetSandTexture = textureLoader.load('./textures/Mokr_pesok.webp');
+   const wetSandTexture = await textureLoader.loadAsync('./textures/Mokr_pesok.webp');
 wetSandTexture.colorSpace = THREE.SRGBColorSpace;
 wetSandTexture.wrapS = THREE.RepeatWrapping;
 wetSandTexture.wrapT = THREE.RepeatWrapping;
@@ -2344,12 +2340,9 @@ scene.add(outer);
     ring.rotation.x = Math.PI / 2; ring.position.y = .07; ring.visible = false; scene.add(ring);
 
     // ===== ИЗВИЛИСТАЯ ЛЕСНАЯ ТРОПА =====
-    const forestTrailTexture = new THREE.TextureLoader().load(
-      './textures/Dorojka_les.jpg',
-      () => { },
-      undefined,
-      error => console.error('Ошибка текстуры тропинки:', error)
-    );
+    const forestTrailTexture = await new THREE.TextureLoader().loadAsync(
+  './textures/Dorojka_les.jpg'
+   );
 
     forestTrailTexture.colorSpace = THREE.SRGBColorSpace;
     forestTrailTexture.wrapS = THREE.RepeatWrapping;
@@ -2385,8 +2378,6 @@ scene.add(outer);
     fireflyCtx.fillRect(0, 0, 64, 64);
 
     const fireflyTexture = new THREE.CanvasTexture(fireflyCanvas);
-
-    console.log('Светлячки:', fireflyTexture.image);
 
     for (let i = 0; i < 40; i++) {
       const material = new THREE.SpriteMaterial({
@@ -2549,11 +2540,8 @@ forestTrailUvs.push(
     const forestPondX = 48;
     const forestPondZ = -48;
 
-   const forestPondTexture = new THREE.TextureLoader().load(
-  './textures/Voda.jpg',
-  () => console.log('Вода загружена успешно'),
-  undefined,
-  error => console.error('Ошибка загрузки Voda.jpg:', error)
+   const forestPondTexture = await new THREE.TextureLoader().loadAsync(
+  './textures/Voda.jpg'
 );
 
 forestPondTexture.wrapS = THREE.RepeatWrapping;
@@ -2606,13 +2594,16 @@ for (let i = 0; i < waterPositions.count; i++) {
 
 const forestPondWater = new THREE.Mesh(
   waterGeometry,
- new THREE.MeshBasicMaterial({
+ new THREE.MeshStandardMaterial({
     map: forestPondTexture,
+    color: 0x829da5,
     transparent: true,
     opacity: 0.72,
+    roughness: 0.25,
+    metalness: 0,
     side: THREE.DoubleSide,
     depthWrite: false
-  })
+})
 );
 
 forestPondWater.rotation.x = -Math.PI / 2;
@@ -2672,13 +2663,15 @@ const pondRipples = [];
 function createPondRipple() {
   const geometry = new THREE.RingGeometry(0.88, 1, 48);
 
-  const material = new THREE.MeshBasicMaterial({
-    color: 0xc5e8e8,
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x829da5,
     transparent: true,
-    opacity: 0.7,
+    opacity: 0.45,
+    roughness: 0.35,
+    metalness: 0,
     side: THREE.DoubleSide,
     depthWrite: false
-  });
+});
 
   const ripple = new THREE.Mesh(geometry, material);
 
@@ -3851,7 +3844,10 @@ function rockRandom() {
 
       next.reset();
 
-      next.timeScale = 1;
+      next.timeScale =
+  actor === player && (kind === 'Walk' || kind === 'Run')
+    ? 1.6
+    : 1;
 
       next.enabled = true;
 
@@ -3986,6 +3982,8 @@ function rockRandom() {
       }
 
       next.reset();
+      next.timeScale =
+  key === 'walkUpper' || key === 'runUpper' ? 1.7 : 1;
       next.enabled = true;
 
       next.setLoop(
@@ -4550,8 +4548,23 @@ player.userData.currentAction = null;
         blockStart: makeFilteredClip(findClip('Block_Attack'), 'BlockStart_Upper', UPPER_BONES),
         block: makeFilteredClip(findClip('Block'), 'Block_Upper', UPPER_BONES),
         blockHit: makeFilteredClip(findClip('Block_Hit'), 'BlockHit_Upper', UPPER_BONES),
-        runLower: makeFilteredClip(findClip('Running_A'), 'Run_Lower', LOWER_BONES),
-        idleLower: makeFilteredClip(findClip('Idle'), 'Idle_Lower', LOWER_BONES)
+        walkUpper: makeFilteredClip(
+  findClip('Walking_C') || findClip('Walking_A') || findClip('Walking_B'),
+  'Walk_Upper',
+  UPPER_BONES
+),
+runUpper: makeFilteredClip(
+  findClip('Running_A') || findClip('Running_B'),
+  'Run_Upper',
+  UPPER_BONES
+),
+walkLower: makeFilteredClip(
+  findClip('Walking_C') || findClip('Walking_A') || findClip('Walking_B'),
+  'Walk_Lower',
+  LOWER_BONES
+),
+runLower: makeFilteredClip(findClip('Running_A'), 'Run_Lower', LOWER_BONES),
+idleLower: makeFilteredClip(findClip('Idle'), 'Idle_Lower', LOWER_BONES)
       };
 
       player.userData.layerActions = {};
@@ -7119,35 +7132,6 @@ if (asterionTerrain && asterionTerrain.userData.updateSectors) {
 );
 
 }
-
-
-scene.traverse(obj => {
-  if (!obj.isMesh && !obj.isSprite) return;
-
-  const materials = Array.isArray(obj.material)
-    ? obj.material
-    : [obj.material];
-
-  for (const material of materials) {
-    if (!material) continue;
-
-    for (const key of Object.keys(material)) {
-      const value = material[key];
-
-      if (
-        value?.isTexture &&
-        value.uuid === '5f9548c9-8644-4727-a2ec-420e5d5009a7'
-      ) {
-        console.log('НАЙДЕНА ПРОБЛЕМНАЯ ТЕКСТУРА');
-        console.log('Объект:', obj);
-        console.log('Геометрия:', obj.geometry?.type);
-        console.log('Материал:', material);
-        console.log('Слот:', key);
-        console.log('Изображение:', value.image);
-      }
-    }
-  }
-});
 
 
 renderer.render(scene, camera);
