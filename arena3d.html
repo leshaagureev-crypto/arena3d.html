@@ -580,6 +580,41 @@
       touch-action: none;
       pointer-events: auto;
     }
+
+    #dayTimeDisplay {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(8, 15, 30, 0.72);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: white;
+  font-family: Arial, sans-serif;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+#dayTimeIcon {
+  font-size: 27px;
+}
+
+#dayTimeLabel {
+  font-size: 11px;
+  opacity: 0.8;
+  letter-spacing: 1px;
+}
+
+#dayTimeClock {
+  font-size: 19px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
   </style>
 </head>
 
@@ -881,6 +916,7 @@ touch-action: manipulation;
     import { createAsterionTerrain } from './asterion/asterion-terrain.js?test=139';
     import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
     import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+    import { createAsterionVillage } from './asterion/asterionVillage.js';
 
     const MODEL_URL = './models/Geroy.glb';
     const SWORD_URL = './models/swords.glb';
@@ -894,7 +930,7 @@ touch-action: manipulation;
     let capeTemplate = null;
 
     // ===== ARENA ONLINE: подключение к серверу =====
-    const onlineClient = new Colyseus.Client("http://192.168.0.193:2567");
+    const onlineClient = new Colyseus.Client("http://localhost:2567");
 
     let onlineRoom = null;
     let onlineConnected = false;
@@ -1013,7 +1049,7 @@ onlineRoom.send(
           }
 
           window.adminCoordsInterval = setInterval(() => {
-            const coords = getPlayerCoords();
+            const coords = window.getPlayerCoords();
 
             if (coords) {
               coordsDisplay.textContent =
@@ -1378,20 +1414,22 @@ onlineRoom.send(
       settingsPanel.style.display = 'none';
     });
 
-    startGameButton.addEventListener('click', () => {
-      const nickname = nicknameInput.value.trim();
+    startGameButton.addEventListener('click', async () => {
+  const nickname = nicknameInput.value.trim();
 
-      if (!nickname) {
-        nicknameInput.focus();
-        nicknameInput.placeholder = 'Сначала введи имя героя!';
-        return;
-      }
+  if (!nickname) {
+    nicknameInput.focus();
+    nicknameInput.placeholder = 'Сначала введи имя героя!';
+    return;
+  }
 
-      localStorage.setItem('heroNickname', nickname);
-      // Одиночный режим — без подключения к Arena Online
-      gameStarted = true;
-      mainMenu.style.display = 'none';
-    });
+  localStorage.setItem('heroNickname', nickname);
+
+  await connectToArenaOnline();
+
+  gameStarted = true;
+  mainMenu.style.display = 'none';
+});
 
     const damageLevelText = document.getElementById('damageLevel');
     const healthLevelText = document.getElementById('healthLevel');
@@ -1640,357 +1678,9 @@ asterionForest.name = 'Asterion_StartingForest';
 asterionForest.position.set(-3200, -3, 2800);
 scene.add(asterionForest);
 
-    // ===== СТАРТОВАЯ ДЕРЕВНЯ АСТЕРИОНА =====
-const arenaVillage = new THREE.Group();
-arenaVillage.name = 'Asterion_StartingVillage';
-arenaVillage.position.set(-3200, 0, 2800);
+// ===== СТАРТОВАЯ ДЕРЕВНЯ АСТЕРИОНА =====
+const arenaVillage = createAsterionVillage(THREE);
 scene.add(arenaVillage);
-
-
-// ===== ПЕРВЫЙ ДОМ ДЕРЕВНИ АСТЕРИОНА =====
-function createAsterionHouse(THREE) {
-  const house = new THREE.Group();
-  house.name = 'Asterion_FirstHouse';
-
-  const stone = new THREE.MeshStandardMaterial({ color: 0x77736b });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x754326 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x39251a });
-  const plaster = new THREE.MeshStandardMaterial({ color: 0xd0b58a });
-  const roof = new THREE.MeshStandardMaterial({
-    color: 0x343b43,
-    roughness: 1,
-    side: THREE.DoubleSide
-  });
-  const glass = new THREE.MeshStandardMaterial({
-    color: 0xffc45c,
-    emissive: 0xff8c24,
-    emissiveIntensity: 0.7
-  });
-
-  function box(w, h, d, mat, x, y, z) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d), mat
-    );
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    house.add(mesh);
-    return mesh;
-  }
-
-  // ФУНДАМЕНТ
-  box(13, 1.4, 11, stone, 0, 0.7, 0);
-
-  // СТЕНЫ
-  box(12, 5.5, 10, plaster, 0, 3.85, 0);
-
-  // УГЛОВЫЕ БАЛКИ
-  for (const x of [-5.8, 5.8]) {
-    for (const z of [-5, 5]) {
-      box(0.35, 5.8, 0.35, wood, x, 3.5, z);
-    }
-  }
-
-    // ===== ВЕРХНИЕ И НИЖНИЕ БАЛКИ =====
-
-  // Передняя и задняя стены
-  for (const z of [-5.05, 5.05]) {
-    box(12, 0.35, 0.3, wood, 0, 6.45, z);
-    box(12, 0.35, 0.3, wood, 0, 1.55, z);
-  }
-
-  // Две боковые стены
-  // Нижние боковые балки — немного выше фундамента
-for (const x of [-5.85, 5.85]) {
-  box(0.3, 0.35, 10, wood, x, 2.0, 0);
-}
-
-    // ===== ОКНА С ДЕРЕВЯННЫМИ КРЕСТОВИНАМИ =====
-  function frontWindow(x, z, side = 'front') {
-    const front = side === 'front' || side === 'back';
-
-    const outward = side === 'front' ? -1 :
-                    side === 'back' ? 1 :
-                    side === 'left' ? -1 : 1;
-
-    const frameX = front ? x : x + outward * 0.13;
-    const frameZ = front ? z + outward * 0.13 : z;
-
-    const glassX = front ? x : x + outward * 0.24;
-    const glassZ = front ? z + outward * 0.24 : z;
-
-    // Рама
-    box(
-      front ? 1.8 : 0.25,
-      2,
-      front ? 0.25 : 1.8,
-      darkWood,
-      frameX, 4, frameZ
-    );
-
-    // Стекло
-    box(
-      front ? 1.35 : 0.08,
-      1.55,
-      front ? 0.08 : 1.35,
-      glass,
-      glassX, 4, glassZ
-    );
-
-    // Вертикальная перекладина
-    box(
-      front ? 0.14 : 0.14,
-      1.65,
-      front ? 0.28 : 0.14,
-      wood,
-      front ? x : x + outward * 0.31,
-      4,
-      front ? z + outward * 0.31 : z
-    );
-
-    // Горизонтальная перекладина
-    box(
-      front ? 1.5 : 0.28,
-      0.14,
-      front ? 0.28 : 1.5,
-      wood,
-      front ? x : x + outward * 0.31,
-      4,
-      front ? z + outward * 0.31 : z
-    );
-
-    // Верхняя и нижняя планки
-    if (front) {
-      box(1.95, 0.18, 0.3, wood, x, 5.05, frameZ);
-      box(1.95, 0.18, 0.3, wood, x, 2.95, frameZ);
-    } else {
-      box(0.3, 0.18, 1.95, wood, frameX, 5.05, z);
-      box(0.3, 0.18, 1.95, wood, frameX, 2.95, z);
-    }
-  }
-
-  // ПЕРЕДНЯЯ СТЕНА: ДВЕРЬ И ДВА ОКНА
-  box(2.1, 3.5, 0.3, darkWood, -3.6, 2.55, -5.18);
-  box(1.8, 0.12, 0.15, wood, -3.6, 3.5, -5.38);
-  box(0.12, 0.12, 0.12, stone, -2.9, 2.5, -5.4);
-
-  frontWindow(1.0, -5.05, 'front');
-  frontWindow(4.0, -5.05, 'front');
-
-  // ЗАДНЯЯ СТЕНА: ДВА ОКНА
-  frontWindow(-2.5, 5.05, 'back');
-  frontWindow(2.5, 5.05, 'back');
-
-  // БОКОВЫЕ СТЕНЫ: ПО ДВА ОКНА
-  for (const side of [-1, 1]) {
-    for (const z of [-2.3, 2.3]) {
-      frontWindow(side * 6, z, side < 0 ? 'left' : 'right');
-    }
-  }
-  
-  
-    // ===== ЗАКРЫТЫЕ ДЕРЕВЯННЫЕ ФРОНТОНЫ =====
-  const shape = new THREE.Shape();
-  shape.moveTo(-7, 0);
-  shape.lineTo(7, 0);
-  shape.lineTo(0, 4.3);
-  shape.closePath();
-
-  const gableGeometry = new THREE.ShapeGeometry(shape);
-
-  const gableMaterial = new THREE.MeshStandardMaterial({
-    color: 0x754326,
-    side: THREE.DoubleSide
-  });
-
-  for (const z of [-5.12, 5.12]) {
-    const gable = new THREE.Mesh(gableGeometry, gableMaterial);
-    gable.position.set(0, 6.3, z);
-    gable.castShadow = true;
-    gable.receiveShadow = true;
-    house.add(gable);
-
-    // Деревянные балки фронтона
-    for (let i = -4; i <= 4; i += 2) {
-      const height = 4.2 * (1 - Math.abs(i) / 6);
-
-      box(
-        0.16,
-        Math.max(0.15, height),
-        0.18,
-        darkWood,
-        i,
-        6.3 + height / 2,
-        z
-      );
-    }
-  }
-
-      
-
-  // ===== СПЛОШНАЯ СИММЕТРИЧНАЯ КРЫША =====
-  function roofPanel(points) {
-    const geometry = new THREE.BufferGeometry();
-
-    const vertices = new Float32Array([
-      ...points[0], ...points[1], ...points[2],
-      ...points[0], ...points[2], ...points[3]
-    ]);
-
-    geometry.setAttribute(
-      'position',
-      new THREE.BufferAttribute(vertices, 3)
-    );
-
-    geometry.computeVertexNormals();
-
-    const mesh = new THREE.Mesh(geometry, roof);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    house.add(mesh);
-  }
-
-  roofPanel([
-    [-7.3, 6.25, -6.7],
-    [0, 10.65, -6.7],
-    [0, 10.65, 6.7],
-    [-7.3, 6.25, 6.7]
-  ]);
-
-  roofPanel([
-    [0, 10.65, -6.7],
-    [7.3, 6.25, -6.7],
-    [7.3, 6.25, 6.7],
-    [0, 10.65, 6.7]
-  ]);
-
-  // ===== ЗАКРЫТИЕ ЩЕЛЕЙ ПОД БОКОВЫМИ СКАТАМИ =====
-const sideRoofFillMaterial = new THREE.MeshStandardMaterial({
-  color: 0xd0b58a,
-  roughness: 1,
-  side: THREE.DoubleSide
-});
-
-for (const side of [-1, 1]) {
-  const fillGeometry = new THREE.BufferGeometry();
-
-  const vertices = new Float32Array([
-    side * 5.85, 6.6, -5,
-    side * 7.3, 6.25, -5,
-    side * 7.3, 6.25, 5,
-
-    side * 5.85, 6.6, -5,
-    side * 7.3, 6.25, 5,
-    side * 5.85, 6.6, 5
-  ]);
-
-  fillGeometry.setAttribute(
-    'position',
-    new THREE.BufferAttribute(vertices, 3)
-  );
-
-  fillGeometry.computeVertexNormals();
-
-  const fill = new THREE.Mesh(
-    fillGeometry,
-    sideRoofFillMaterial
-  );
-
-  fill.castShadow = true;
-  fill.receiveShadow = true;
-  house.add(fill);
-}
-
-  // Конёк
-  box(0.4, 0.35, 13.5, darkWood, 0, 10.65, 0);
-
-  // Дымоход
-  box(1.2, 3.2, 1.2, stone, 3.5, 9.3, 2.5);
-  box(1.6, 0.3, 1.6, darkWood, 3.5, 11, 2.5);
-
-  // ДЫМОХОД
-  box(1.2, 3.2, 1.2, stone, 3.5, 9.3, 2.5);
-  box(1.6, 0.3, 1.6, darkWood, 3.5, 11, 2.5);
-
-    // ===== КРЫЛЬЦО =====
-
-  // Настил — отодвинут от двери, вход свободен
-  box(4.5, 0.3, 2.5, wood, -3.6, 0.65, -7.0);
-
-  // Ступеньки
-  box(3.8, 0.25, 0.8, darkWood, -3.6, 0.35, -8.65);
-  box(3.8, 0.25, 0.8, wood, -3.6, 0.15, -9.35);
-
-  // Столбы навеса
-  for (const x of [-5.5, -1.7]) {
-    box(0.22, 3.2, 0.22, darkWood, x, 2.35, -8.0);
-  }
-
-  // Крыша крыльца
-  box(4.8, 0.25, 3.0, wood, -3.6, 4.05, -7.0);
-
-  // Перила по бокам
-  for (const x of [-5.5, -1.7]) {
-    box(0.15, 0.9, 0.15, wood, x, 1.2, -7.8);
-  }
-
-  // Передняя перекладина
-  box(3.7, 0.15, 0.15, darkWood, -3.6, 1.6, -7.8);
-
-
-  // ===== ДЫМ ИЗ ДЫМОХОДА =====
-  const smokeParticles = [];
-
-  const smokeMaterial = new THREE.MeshBasicMaterial({
-    color: 0x888888,
-    transparent: true,
-    opacity: 0.65,
-    depthWrite: false
-  });
-
-  const smokeGeometry = new THREE.SphereGeometry(0.5, 12, 12);
-
-  for (let i = 0; i < 14; i++) {
-    const smoke = new THREE.Mesh(
-      smokeGeometry,
-      smokeMaterial.clone()
-    );
-
-    const duration = 3.5 + Math.random() * 1.5;
-    const life = Math.random() * duration;
-
-    smoke.position.set(
-      3.5 + (Math.random() - 0.5) * 0.4,
-      11 + life * 0.65,
-      2.5 + (Math.random() - 0.5) * 0.4
-    );
-
-    smoke.scale.setScalar(0.5 + life * 0.15);
-
-    house.add(smoke);
-
-    smokeParticles.push({
-      mesh: smoke,
-      life,
-      duration,
-      startX: smoke.position.x,
-      startZ: smoke.position.z,
-      driftX: (Math.random() - 0.5) * 0.3,
-      driftZ: (Math.random() - 0.5) * 0.3
-    });
-  }
-
-  house.userData.smokeParticles = smokeParticles;
-
-
-  return house;
-}
-
-
-// Добавляем дом на поляну
-const firstAsterionHouse = createAsterionHouse(THREE);
-firstAsterionHouse.position.set(28, 2, 0);
-arenaVillage.add(firstAsterionHouse);
 
 
     // ===== МИР АСТЕРИОН =====
@@ -2034,7 +1724,6 @@ function updateStartingAreaVisibility(playerX, playerZ) {
   arenaVillage.visible = visible;
 }
 
-// ===== ЕДИНАЯ ВЫСОТА ЗЕМЛИ АСТЕРИОНА =====
 // ===== ЕДИНАЯ ПЛАВНАЯ ВЫСОТА ЗЕМЛИ АСТЕРИОНА =====
 function getWorldGroundHeight(worldX, worldZ) {
 
@@ -2075,8 +1764,125 @@ function getWorldGroundHeight(worldX, worldZ) {
 }
 
     const swayingTrees = [];
-    scene.background = new THREE.Color(0x8eb8d2);
-    scene.fog = null;
+
+
+    
+    // ===== ДИНАМИЧЕСКОЕ НЕБО =====
+const dayColor = new THREE.Color(0x87bce0);
+const nightColor = new THREE.Color(0x020611);
+
+scene.background = nightColor.clone();
+scene.fog = new THREE.Fog(0x081323, 350, 4500);
+
+// ===== ЗВЁЗДЫ РАЗНОГО РАЗМЕРА И ЦВЕТА =====
+const stars = new THREE.Group();
+const starLayers = [];
+
+function createStarLayer(count, size) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = [];
+  const colors = [];
+  const baseColors = [];
+  const phases = [];
+  const tints = [];
+
+  const palette = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xb9dcff),
+    new THREE.Color(0xd8baff),
+    new THREE.Color(0xffe6b5)
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const y = Math.random() * 2 - 1;
+    const horizontal = Math.sqrt(1 - y * y);
+    const radius = 4400;
+
+    positions.push(
+      Math.cos(angle) * horizontal * radius,
+      y * radius,
+      Math.sin(angle) * horizontal * radius
+    );
+
+    const base = palette[
+      Math.random() < 0.18
+        ? 1 + Math.floor(Math.random() * 3)
+        : 0
+    ].clone();
+
+    baseColors.push(base);
+    colors.push(base.r, base.g, base.b);
+
+    phases.push(Math.random() * Math.PI * 2);
+    tints.push(Math.random() < 0.22);
+  }
+
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3)
+  );
+
+  geometry.setAttribute(
+    'color',
+    new THREE.Float32BufferAttribute(colors, 3)
+  );
+
+  const material = new THREE.PointsMaterial({
+    size,
+    sizeAttenuation: false,
+    vertexColors: true,
+    transparent: true,
+    opacity: 1,
+    depthWrite: false,
+    fog: false
+  });
+
+  const points = new THREE.Points(geometry, material);
+  stars.add(points);
+
+  starLayers.push({
+    geometry,
+    material,
+    baseColors,
+    phases,
+    tints
+  });
+}
+
+// Размеры не превышают прежние 2
+createStarLayer(3000, 0.8);
+createStarLayer(2500, 1.3);
+createStarLayer(1500, 2.0);
+
+scene.add(stars);
+
+// ===== СОЛНЦЕ =====
+const sunMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(100, 32, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0xffe6a3,
+    fog: false
+  })
+);
+scene.add(sunMesh);
+
+// ===== ЛУНА =====
+const moonMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(52, 32, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0xdce8ff,
+    fog: false
+  })
+);
+scene.add(moonMesh);
+
+// ===== ВРЕМЯ СУТОК =====
+let dayNightTime = 0.5;
+
+// Полный цикл — 600 секунд
+const dayNightDuration = 600;
+   
     const camera = new THREE.PerspectiveCamera(
   60,
   innerWidth / innerHeight,
@@ -2084,8 +1890,20 @@ function getWorldGroundHeight(worldX, worldZ) {
   12000
 );
 camera.position.set(0, 80, 120);
-    const renderer = new THREE.WebGLRenderer({ antialias: false });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+
+const originalWarn = console.warn;
+
+console.warn = function(...args) {
+  if (String(args[0]).includes('Texture marked for update')) {
+    console.trace('ИСТОЧНИК ПРЕДУПРЕЖДЕНИЯ О ТЕКСТУРЕ');
+  }
+
+  originalWarn.apply(console, args);
+};
+
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2148,19 +1966,41 @@ camera.position.set(0, 80, 120);
       }
     });
 
-    scene.add(new THREE.HemisphereLight(0xeaf7ff, 0x526044, 2.15));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.4);
-    sun.position.set(-8, 17, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -100;
-    sun.shadow.camera.right = 100;
-    sun.shadow.camera.top = 100;
-    sun.shadow.camera.bottom = -100;
-    sun.shadow.camera.updateProjectionMatrix();
-    scene.add(sun);
+   // ===== ДИНАМИЧЕСКОЕ ОСВЕЩЕНИЕ =====
+const ambientLight = new THREE.HemisphereLight(
+  0xffffff,
+  0x526044,
+  1
+);
+scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xffffff, 2);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+
+sunLight.shadow.camera.left = -100;
+sunLight.shadow.camera.right = 100;
+sunLight.shadow.camera.top = 100;
+sunLight.shadow.camera.bottom = -100;
+sunLight.shadow.camera.updateProjectionMatrix();
+
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+const moonLight = new THREE.DirectionalLight(0x9bbcff, 0.45);
+scene.add(moonLight);
+scene.add(moonLight.target);
 
     const textureLoader = new THREE.TextureLoader();
 
-    const grassTexture = textureLoader.load('./textures/Poliigon_GrassPatchyGround_4585_BaseColor.jpg');
+   const grassTexture = textureLoader.load(
+  './textures/Poliigon_GrassPatchyGround_4585_BaseColor.jpg',
+  () => console.log('Трава загружена'),
+  undefined,
+  error => console.error('Ошибка текстуры травы:', error)
+);
+
+
     grassTexture.colorSpace = THREE.SRGBColorSpace;
     grassTexture.wrapS = THREE.RepeatWrapping;
     grassTexture.wrapT = THREE.RepeatWrapping;
@@ -2180,19 +2020,20 @@ wetSandTexture.repeat.set(3, 3);
 
 const wetSandMaterial = new THREE.MeshStandardMaterial({
   map: wetSandTexture,
-  color: 0xffffff,
+  color: 0xd0c8b8,
   roughness: 1
 });
 
 const sandMaterial = new THREE.MeshStandardMaterial({
   map: sandTexture,
+  color: 0xd8d0bd,
   roughness: 1
 });
 
     const mat = (c, m = 0.05, r = .62) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
    const grass = new THREE.MeshStandardMaterial({
   map: grassTexture,
-  color: 0xffffff,
+  color: 0xd8d8d8,
   roughness: 1
 });
 
@@ -2348,6 +2189,15 @@ function getTerrainHeight(x, z) {
   return hills + pondDepth + trailDepth;
 }
 const floorMaterial = grass.clone();
+
+// Отдельная копия текстуры только для старой земли
+floorMaterial.map = grassTexture.clone();
+
+// Совмещаем масштаб текстуры с новой землёй
+floorMaterial.map.repeat.set(13, 13);
+
+// Убираем затемнение старого материала
+floorMaterial.color.set(0xffffff);
 
 // Старая земля рисуется только внутри волнистой границы
 floorMaterial.onBeforeCompile = (shader) => {
@@ -2536,6 +2386,8 @@ scene.add(outer);
 
     const fireflyTexture = new THREE.CanvasTexture(fireflyCanvas);
 
+    console.log('Светлячки:', fireflyTexture.image);
+
     for (let i = 0; i < 40; i++) {
       const material = new THREE.SpriteMaterial({
         map: fireflyTexture,
@@ -2677,11 +2529,12 @@ forestTrailUvs.push(
     forestTrailGeometry.computeVertexNormals();
 
     const forestTrailMaterial = new THREE.MeshStandardMaterial({
-      map: forestTrailTexture,
-      roughness: 1,
-      metalness: 0,
-      side: THREE.DoubleSide
-    });
+  map: forestTrailTexture,
+  color: 0xb8b8b8,
+  roughness: 1,
+  metalness: 0,
+  side: THREE.DoubleSide
+});
 
     const forestTrail = new THREE.Mesh(
       forestTrailGeometry,
@@ -2697,9 +2550,11 @@ forestTrailUvs.push(
     const forestPondZ = -48;
 
    const forestPondTexture = new THREE.TextureLoader().load(
-  './textures/Voda.jpg'
+  './textures/Voda.jpg',
+  () => console.log('Вода загружена успешно'),
+  undefined,
+  error => console.error('Ошибка загрузки Voda.jpg:', error)
 );
-
 
 forestPondTexture.wrapS = THREE.RepeatWrapping;
 forestPondTexture.wrapT = THREE.RepeatWrapping;
@@ -2951,8 +2806,6 @@ wetSand.position.set(
 );
 
 asterionForest.add(wetSand);
-
-    const testTexture = new THREE.TextureLoader();
 
     const grassLoader = new GLTFLoader();
 
@@ -5984,39 +5837,10 @@ function tryMove(entity, nextX, nextZ, radius, others) {
         isBlocking = false;
       }
     });
-    addEventListener('blur', () => {
-      isBlocking = false;
-      mouseCameraActive = false;
-    });
-    let mouseCameraActive = false;
+   addEventListener('blur', () => {
+  isBlocking = false;
+});
 
-    renderer.domElement.addEventListener('mousemove', e => {
-      if (!mouseCameraActive) return;
-
-      const dx = e.clientX - mouseDownX;
-      const dy = e.clientY - mouseDownY;
-
-      if (Math.abs(dx) + Math.abs(dy) > 3) {
-        mouseMovedCamera = true;
-      }
-
-      cameraAngle -= dx * 0.006;
-
-      cameraPitch = Math.max(.12, Math.min(1.0, cameraPitch + dy * .004));
-
-      mouseDownX = e.clientX;
-      mouseDownY = e.clientY;
-    });
-
-    renderer.domElement.addEventListener('mousedown', e => {
-      if (e.button === 0) {
-        mouseCameraActive = true;
-      }
-    });
-
-    addEventListener('mouseup', () => {
-      mouseCameraActive = false;
-    });
 
     renderer.domElement.addEventListener('mousemove', e => {
       const dx = e.movementX;
@@ -6268,6 +6092,134 @@ function createRunningDust(position) {
   const rawDt = window.gameClock.getDelta();
   const dt = gamePaused ? 0 : Math.min(rawDt, .04);
 
+  // ===== ЦИКЛ ДНЯ И НОЧИ =====
+dayNightTime = (dayNightTime + dt / dayNightDuration) % 1;
+// ===== ИГРОВЫЕ ЧАСЫ =====
+const gameMinutes = Math.floor(dayNightTime * 1440);
+const hours = Math.floor(gameMinutes / 60);
+const minutes = gameMinutes % 60;
+
+let timeLabel;
+let timeIcon;
+
+if (hours >= 5 && hours < 7) {
+  timeLabel = 'РАССВЕТ';
+  timeIcon = '🌅';
+} else if (hours >= 7 && hours < 17) {
+  timeLabel = 'ДЕНЬ';
+  timeIcon = '☀️';
+} else if (hours >= 17 && hours < 20) {
+  timeLabel = 'ЗАКАТ';
+  timeIcon = '🌇';
+} else {
+  timeLabel = 'НОЧЬ';
+  timeIcon = '🌙';
+}
+
+const clockElement = document.getElementById('dayTimeClock');
+const labelElement = document.getElementById('dayTimeLabel');
+const iconElement = document.getElementById('dayTimeIcon');
+
+if (clockElement) {
+  clockElement.textContent =
+    `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+if (labelElement) labelElement.textContent = timeLabel;
+if (iconElement) iconElement.textContent = timeIcon;
+
+const angle = dayNightTime * Math.PI * 2 - Math.PI / 2;
+
+// Направление солнца
+const sunDirection = new THREE.Vector3(
+  Math.cos(angle),
+  Math.sin(angle),
+  0
+);
+
+// Направление луны — напротив солнца
+const moonDirection = sunDirection.clone().negate();
+
+// Плавность переходов
+const smooth = THREE.MathUtils.smoothstep(
+  sunDirection.y, -0.15, 0.25
+);
+
+const night = 1 - smooth;
+
+// Центр неба следует за камерой
+const skyCenter = camera.position.clone();
+
+// Положение солнца и луны
+sunMesh.position.copy(skyCenter)
+  .addScaledVector(sunDirection, 3500);
+
+moonMesh.position.copy(skyCenter)
+  .addScaledVector(moonDirection, 3500);
+
+// Показываем светила над горизонтом
+sunMesh.visible = sunDirection.y > -0.15;
+moonMesh.visible = moonDirection.y > -0.15;
+
+// Звёзды
+stars.position.copy(skyCenter);
+
+// Появление и переливание звёзд
+for (const layer of starLayers) {
+  layer.material.opacity = night;
+
+  const colorAttribute =
+    layer.geometry.attributes.color;
+
+  for (let i = 0; i < layer.baseColors.length; i++) {
+    const pulse =
+      (Math.sin(window.gameClock.elapsedTime * 1.5 + layer.phases[i]) + 1) / 2;
+
+    const base = layer.baseColors[i];
+    const brightness = layer.tints[i]
+      ? 0.65 + pulse * 0.35
+      : 0.9 + pulse * 0.1;
+
+    colorAttribute.setXYZ(
+      i,
+      base.r * brightness,
+      base.g * brightness,
+      base.b * brightness
+    );
+  }
+
+  colorAttribute.needsUpdate = true;
+}
+
+// Цвет неба
+scene.background.copy(nightColor).lerp(dayColor, smooth);
+
+// Цвет тумана
+const dayFog = new THREE.Color(0xc9d2d5);
+const nightFog = new THREE.Color(0x101827);
+
+scene.fog.color.copy(nightFog).lerp(dayFog, smooth);
+
+// Дальность тумана
+scene.fog.near = THREE.MathUtils.lerp(180, 250, smooth);
+scene.fog.far = THREE.MathUtils.lerp(2800, 4200, smooth);
+
+// Освещение
+ambientLight.intensity = THREE.MathUtils.lerp(0.06, 0.9, smooth);
+sunLight.intensity = smooth * 1.0;
+moonLight.intensity = night * 0.10;
+
+// Направление солнечного и лунного света
+const lightTarget = player.position;
+
+sunLight.position.copy(lightTarget)
+  .addScaledVector(sunDirection, 1000);
+sunLight.target.position.copy(lightTarget);
+
+moonLight.position.copy(lightTarget)
+  .addScaledVector(moonDirection, 1000);
+moonLight.target.position.copy(lightTarget);
+
   // ===== АНИМАЦИЯ НАСТОЯЩЕЙ ПЫЛИ =====
 for (let i = runningDust.length - 1; i >= 0; i--) {
   const dust = runningDust[i];
@@ -6299,16 +6251,19 @@ for (let i = runningDust.length - 1; i >= 0; i--) {
 
 
   // ===== АНИМАЦИЯ ДЫМА ИЗ ТРУБЫ =====
+    const firstAsterionHouse =
+  arenaVillage.getObjectByName('Asterion_FirstHouse');
   if (firstAsterionHouse?.userData.smokeParticles) {
-    for (const particle of firstAsterionHouse.userData.smokeParticles) {
-      particle.life += dt;
-
+  for (const particle of firstAsterionHouse.userData.smokeParticles) {
+  particle.life += dt;
       if (particle.life >= particle.duration) {
         particle.life = 0;
         particle.startX = 3.5 + (Math.random() - 0.5) * 0.3;
         particle.startZ = 2.5 + (Math.random() - 0.5) * 0.3;
-        particle.driftX = (Math.random() - 0.5) * 0.3;
-        particle.driftZ = (Math.random() - 0.5) * 0.3;
+        
+        // Ветер сдувает дым вправо
+        particle.driftX = 0.45 + Math.random() * 0.15;
+        particle.driftZ = (Math.random() - 0.5) * 0.08;
       }
 
       const t = particle.life;
@@ -7165,6 +7120,36 @@ if (asterionTerrain && asterionTerrain.userData.updateSectors) {
 
 }
 
+
+scene.traverse(obj => {
+  if (!obj.isMesh && !obj.isSprite) return;
+
+  const materials = Array.isArray(obj.material)
+    ? obj.material
+    : [obj.material];
+
+  for (const material of materials) {
+    if (!material) continue;
+
+    for (const key of Object.keys(material)) {
+      const value = material[key];
+
+      if (
+        value?.isTexture &&
+        value.uuid === '5f9548c9-8644-4727-a2ec-420e5d5009a7'
+      ) {
+        console.log('НАЙДЕНА ПРОБЛЕМНАЯ ТЕКСТУРА');
+        console.log('Объект:', obj);
+        console.log('Геометрия:', obj.geometry?.type);
+        console.log('Материал:', material);
+        console.log('Слот:', key);
+        console.log('Изображение:', value.image);
+      }
+    }
+  }
+});
+
+
 renderer.render(scene, camera);
       }
 
@@ -7179,6 +7164,12 @@ renderer.render(scene, camera);
     say('АРЕНА ГОТОВА! ПОБЕДИ И СТАНЬ ЛЕГЕНДОЙ!', 2300);
     animate();
   </script>
+<div id="dayTimeDisplay">
+  <div id="dayTimeIcon">☀️</div>
+  <div>
+    <div id="dayTimeLabel">ДЕНЬ</div>
+    <div id="dayTimeClock">12:00</div>
+  </div>
+</div>
 </body>
-
 </html>
