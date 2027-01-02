@@ -941,6 +941,48 @@
     height: 34px !important;
   }
 }
+
+/* Скрываем игровой HUD в главном меню */
+body:has(#mainMenu:not([style*="display: none"])) #topbar,
+body:has(#mainMenu:not([style*="display: none"])) #bottomHud,
+body:has(#mainMenu:not([style*="display: none"])) #controls,
+body:has(#mainMenu:not([style*="display: none"])) #hint,
+body:has(#mainMenu:not([style*="display: none"])) #dayTimeDisplay {
+  display: none !important;
+}
+
+
+/* ===== РАСПОЛОЖЕНИЕ КНОПОК УПРАВЛЕНИЯ ===== */
+#attack {
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 85px !important;
+  left: auto !important;
+}
+
+#blockButton {
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 12px !important;
+  left: auto !important;
+}
+
+#runButton {
+  position: fixed !important;
+  right: 105px !important;
+  bottom: 18px !important;
+  left: auto !important;
+}
+
+#attack,
+#blockButton,
+#runButton {
+  width: 62px !important;
+  height: 62px !important;
+  min-width: 62px !important;
+  min-height: 62px !important;
+}    
+
     
   </style>
 </head>
