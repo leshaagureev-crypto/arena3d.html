@@ -2798,12 +2798,12 @@ reeds.position.set(
 
         reeds.rotation.y = group.rotation;
 
-        reeds.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-          }
-        });
+       reeds.traverse((obj) => {
+  if (obj.isMesh) {
+    obj.castShadow = false;
+    obj.receiveShadow = false;
+  }
+});
 
         asterionForest.add(reeds);
       }
