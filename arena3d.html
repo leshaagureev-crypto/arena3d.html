@@ -5862,95 +5862,147 @@ function tryMove(entity, nextX, nextZ, radius, others) {
       cameraAngle -= dx * .006;
       cameraPitch = Math.max(.12, Math.min(1.0, cameraPitch + dy * .004));
     });
+    
     let cameraTouchId = null;
-    let cameraTouchX = 0;
-    let cameraTouchY = 0;
-    let cameraAngle = 0;
-    let smoothCameraAngle = 0;
-    let cameraPitch = .35;
-    let targetPlayerRotation = 0;
-    function setStick(x, y) {
-      const r = stickArea.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      let dx = x - cx, dy = y - cy; const max = 38, len = Math.hypot(dx, dy);
-      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
-      stick.style.transform = `translate(${dx}px,${dy}px)`;
-      moveX = dx / max; moveY = dy / max;
-    }
-    function resetStick() { stick.style.transform = 'translate(0,0)'; moveX = 0; moveY = 0; stickPointer = null; }
-    stickArea.addEventListener('pointerdown', e => { e.preventDefault(); stickPointer = e.pointerId; stickArea.setPointerCapture(e.pointerId); setStick(e.clientX, e.clientY); });
-    stickArea.addEventListener('pointermove', e => { if (e.pointerId === stickPointer) setStick(e.clientX, e.clientY); });
-    stickArea.addEventListener('pointerup', e => { if (e.pointerId === stickPointer) resetStick(); });
-    stickArea.addEventListener('pointercancel', resetStick);
-    const cameraTouchArea = document.getElementById('cameraTouchArea');
+let cameraTouchX = 0;
+let cameraTouchY = 0;
 
-    cameraTouchArea.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse') {
-        if (e.button === 0) {
-          mouseMovedCamera = false;
-          mouseDownX = e.clientX;
-          mouseDownY = e.clientY;
-        }
+let cameraPointers = new Map();
+let lastPinchDistance = 0;
 
-        if (e.button === 2) {
-          isBlocking = true;
-        }
-      }
+let cameraAngle = 0;
+let smoothCameraAngle = 0;
+let cameraPitch = .35;
 
-      if (cameraTouchId !== null) return;
+let targetPlayerRotation = 0;
 
-      cameraTouchId = e.pointerId;
-      cameraTouchX = e.clientX;
-      cameraTouchY = e.clientY;
+const cameraTouchArea = document.getElementById('cameraTouchArea');
 
-      cameraTouchArea.setPointerCapture(e.pointerId);
-    });
+function getPinchDistance() {
+  const points = [...cameraPointers.values()];
+  if (points.length < 2) return 0;
 
-    cameraTouchArea.addEventListener('pointermove', e => {
-      if (e.pointerType === 'mouse') {
+  return Math.hypot(
+    points[0].x - points[1].x,
+    points[0].y - points[1].y
+  );
+}
 
-        if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) {
-          mouseMovedCamera = true;
-        }
-
-        cameraAngle -= e.movementX * 0.006;
-        cameraPitch = Math.max(0.12, Math.min(1.0, cameraPitch + e.movementY * 0.004));
-        return;
-      }
-
-      if (e.pointerId !== cameraTouchId) return;
-
-      const dx = e.clientX - cameraTouchX;
-      const dy = e.clientY - cameraTouchY;
-
-      cameraTouchX = e.clientX;
-      cameraTouchY = e.clientY;
-
-      cameraAngle -= dx * 0.006;
-      cameraPitch = Math.max(0.12, Math.min(1.0, cameraPitch + dy * 0.004));
-    });
-
-    function stopCameraTouch(e) {
-      if (e.pointerId === cameraTouchId) {
-        cameraTouchId = null;
-      }
+cameraTouchArea.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') {
+    if (e.button === 0) {
+      mouseMovedCamera = false;
+      mouseDownX = e.clientX;
+      mouseDownY = e.clientY;
     }
 
-    cameraTouchArea.addEventListener('pointerup', stopCameraTouch);
-    cameraTouchArea.addEventListener('pointerup', e => {
-      if (e.pointerType !== 'mouse') return;
+    if (e.button === 2) isBlocking = true;
+    return;
+  }
 
-      if (e.button === 0 && !mouseMovedCamera) {
-        attack();
-      }
+  e.preventDefault();
 
-      if (e.button === 2) {
-        isBlocking = false;
-      }
-    });
+  cameraPointers.set(e.pointerId, {
+    x: e.clientX,
+    y: e.clientY
+  });
 
-    cameraTouchArea.addEventListener('contextmenu', e => e.preventDefault());
-    cameraTouchArea.addEventListener('pointercancel', stopCameraTouch);
+  cameraTouchArea.setPointerCapture(e.pointerId);
 
+  if (cameraPointers.size === 1) {
+    cameraTouchId = e.pointerId;
+    cameraTouchX = e.clientX;
+    cameraTouchY = e.clientY;
+  }
+
+  if (cameraPointers.size === 2) {
+    lastPinchDistance = getPinchDistance();
+  }
+});
+
+cameraTouchArea.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') {
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) {
+      mouseMovedCamera = true;
+    }
+
+    cameraAngle -= e.movementX * .006;
+    cameraPitch = Math.max(
+      .12,
+      Math.min(1.0, cameraPitch + e.movementY * .004)
+    );
+    return;
+  }
+
+  if (!cameraPointers.has(e.pointerId)) return;
+
+  e.preventDefault();
+
+  const previous = cameraPointers.get(e.pointerId);
+
+  cameraPointers.set(e.pointerId, {
+    x: e.clientX,
+    y: e.clientY
+  });
+
+  if (cameraPointers.size === 1) {
+    const dx = e.clientX - previous.x;
+    const dy = e.clientY - previous.y;
+
+    cameraAngle -= dx * .006;
+    cameraPitch = Math.max(
+      .12,
+      Math.min(1.0, cameraPitch + dy * .004)
+    );
+
+  } else if (cameraPointers.size === 2) {
+    const distance = getPinchDistance();
+
+    if (lastPinchDistance > 0) {
+      const difference = distance - lastPinchDistance;
+
+      targetCameraDistance = THREE.MathUtils.clamp(
+        targetCameraDistance - difference * .025,
+        6,
+        22
+      );
+    }
+
+    lastPinchDistance = distance;
+  }
+});
+
+function stopCameraTouch(e) {
+  cameraPointers.delete(e.pointerId);
+
+  if (cameraPointers.size < 2) {
+    lastPinchDistance = 0;
+  }
+
+  if (cameraPointers.size === 1) {
+    const remaining = [...cameraPointers.entries()][0];
+
+    cameraTouchId = remaining[0];
+    cameraTouchX = remaining[1].x;
+    cameraTouchY = remaining[1].y;
+  } else {
+    cameraTouchId = null;
+  }
+}
+
+cameraTouchArea.addEventListener('pointerup', e => {
+  if (e.pointerType === 'mouse') {
+    if (e.button === 0 && !mouseMovedCamera) attack();
+    if (e.button === 2) isBlocking = false;
+  } else {
+    stopCameraTouch(e);
+  }
+});
+
+cameraTouchArea.addEventListener('pointercancel', stopCameraTouch);
+
+cameraTouchArea.addEventListener('contextmenu', e => e.preventDefault());
+    
     // Музыка запускается только после нажатия пользователя; resume ожидается явно.
     let audioCtx = null, musicOn = false, musicTimer = null, musicStep = 0;
     async function startMusic() {
