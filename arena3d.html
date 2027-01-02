@@ -6129,6 +6129,7 @@ function getPinchDistance() {
 }
 
 cameraTouchArea.addEventListener('pointerdown', e => {
+    if (e.target.closest('#controls')) return;
   if (e.pointerType === 'mouse') {
     if (e.button === 0) {
       mouseMovedCamera = false;
