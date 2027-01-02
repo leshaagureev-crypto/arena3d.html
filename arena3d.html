@@ -806,6 +806,80 @@
     width: 110px !important;
   }
 } 
+
+/* ===== КОМПАКТНЫЙ HUD ДЛЯ АЛЬБОМНОГО РЕЖИМА ===== */
+
+@media screen and (orientation: landscape) and (max-height: 600px) {
+
+  /* Верхняя панель */
+  #topbar {
+    top: 5px !important;
+    left: 6px !important;
+    right: 6px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    transform: scale(.85);
+    transform-origin: top left;
+    width: 118% !important;
+  }
+
+  #topbar .pill,
+  #shopButton,
+  #inventoryButton,
+  #music {
+    padding: 5px 7px !important;
+    font-size: 9px !important;
+    min-width: 0 !important;
+  }
+
+  /* Здоровье наверху */
+  #bottomHud {
+    top: 48px !important;
+    bottom: auto !important;
+    left: 8px !important;
+    right: auto !important;
+    display: flex !important;
+    gap: 5px !important;
+    transform: scale(.85);
+    transform-origin: top left;
+  }
+
+  .hudbox {
+    padding: 5px 8px !important;
+  }
+
+  .hudtitle {
+    font-size: 9px !important;
+  }
+
+  #healthBar {
+    width: 105px !important;
+    height: 9px !important;
+  }
+
+  #score {
+    font-size: 16px !important;
+  }
+
+  /* Кнопки управления справа */
+  #controls {
+    right: 10px !important;
+    bottom: 8px !important;
+    gap: 18px !important;
+  }
+
+  #attack,
+  #blockButton,
+  #runButton {
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    min-height: 54px !important;
+  }
+
+}
     
   </style>
 </head>
