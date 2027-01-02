@@ -881,7 +881,8 @@
 
 }
 
-    /* Исправление слоёв управления */
+   /* ===== ИСПРАВЛЕНИЕ HUD И СЛОЁВ ===== */
+
 #controls {
   z-index: 20 !important;
   pointer-events: none !important;
@@ -893,6 +894,52 @@
 #runButton {
   z-index: 21 !important;
   pointer-events: auto !important;
+}
+
+/* Верхние кнопки — только значки */
+#shopButton,
+#inventoryButton,
+#music {
+  font-size: 0 !important;
+  line-height: 0 !important;
+  min-width: 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+#shopButton::after {
+  content: "🛒";
+  font-size: 19px !important;
+  line-height: 1 !important;
+}
+
+#inventoryButton::after {
+  content: "🎒";
+  font-size: 19px !important;
+  line-height: 1 !important;
+}
+
+#music::after {
+  content: "♫";
+  font-size: 23px !important;
+  line-height: 1 !important;
+}
+
+/* Альбомный режим */
+@media screen and (orientation: landscape) and (max-height: 600px) {
+  #shopButton,
+  #inventoryButton,
+  #music {
+    font-size: 0 !important;
+    line-height: 0 !important;
+    min-width: 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+  }
 }
     
   </style>
