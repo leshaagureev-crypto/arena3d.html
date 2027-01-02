@@ -5962,7 +5962,7 @@ cameraTouchArea.addEventListener('pointermove', e => {
       const difference = distance - lastPinchDistance;
 
       targetCameraDistance = THREE.MathUtils.clamp(
-        targetCameraDistance - difference * .025,
+        targetCameraDistance - difference * .07,
         6,
         22
       );
@@ -7140,7 +7140,9 @@ if (playerState === 'Run' && moving && !(isAdmin && godMode)) {
 
     const cameraRotation = smoothCameraAngle;
 
-    cameraDistance += (targetCameraDistance - cameraDistance) * 0.08;
+    cameraDistance +=
+  (targetCameraDistance - cameraDistance) *
+  (1 - Math.exp(-10 * dt));
 
     const horizontalDistance =
       cameraDistance * Math.cos(cameraPitch);
